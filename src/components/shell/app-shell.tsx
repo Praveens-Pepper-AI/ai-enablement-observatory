@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { AskBar } from "@/components/ask/ask-bar";
+import { AskProvider } from "@/components/ask/ask-context";
+import { AskSheet, AskSidecar } from "@/components/ask/ask-surface";
 import { formatDate } from "@/lib/dates";
 import { cn, formatInteger } from "@/lib/ui";
 
@@ -69,10 +72,25 @@ export function AppShell({
   };
 }) {
   return (
-    <div className="flex min-h-screen">
-      <Sidebar meta={meta} />
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+    <AskProvider>
+      <div className="flex min-h-screen">
+        <Sidebar meta={meta} />
+        {/*
+          The content column and the Ask sidecar are flex siblings, so opening
+          the panel narrows the page instead of covering it. That is what makes
+          the surface non-modal in the way that assistant sidecar is: no
+          scrim, and every control on the dashboard stays clickable while a
+          question is being composed beside it.
+        */}
+        <div className="flex min-w-0 flex-1">
+          <div className="min-w-0 flex-1">{children}</div>
+          <AskSidecar meta={meta} />
+        </div>
+      </div>
+
+      <AskBar />
+      <AskSheet meta={meta} />
+    </AskProvider>
   );
 }
 

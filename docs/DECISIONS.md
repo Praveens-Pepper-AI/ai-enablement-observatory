@@ -13,6 +13,174 @@ Format:
 
 ---
 
+## 2026-07-28 — Ask the Estate parked, and the programme counts four concepts
+**Decision:** Branch `stable/ask-the-estate-v1` and annotated tag
+`ask-the-estate-v1` created at the docs commit whose parent is
+`0c63b76ca9842d420ddfad014d9d0a8918f774b4`. No existing ref moved.
+`concept/ask-the-estate` stays checked out in `../AI-Usage-ask` serving 4350.
+The register now counts **four built concepts**, all parked: Executive Pulse,
+Portfolio Compare, Adoption Story, Ask the Estate.
+**Why two commits:** a document cannot contain the SHA of the commit that
+introduces it, so the park refs sit one docs-only commit after the last source
+commit. That is what makes `git diff 0c63b76 ask-the-estate-v1 -- src/` empty,
+and an empty diff is the difference between *claiming* the tag is the verified
+build and letting a reviewer check it.
+**Why re-verify rather than re-label:** a park point is a claim about a build.
+The full gate was re-run against a fresh production build, including the two
+things this concept could most easily get wrong — that submitting a question
+renders the reader's words and an explicit not-connected notice and *nothing
+else*, and that the sidecar leaves the dashboard genuinely clickable. Evidence in
+`CONCEPTS.md`.
+
+**On Portfolio Topology.** It is recorded as *evaluated and not built*, outside
+the numbering, rather than as a fifth slot — no branch, no worktree, no port, no
+code. Stated precisely, because it was never formally rejected: a reservation was
+recorded against it *before* any work, arguing that a network view over a group
+hierarchy is the novelty the simplicity steering warned against and that the
+accessible 2D fallback is usually the better artifact. Nobody brought the
+counter-argument that reservation asks for, and the four built concepts each
+answered a question Topology would only have re-asked more decoratively. So it is
+closed rather than pending — but closed by an argument nobody contested, which is
+a weaker thing than a decision, and the register says so rather than minuting a
+ruling that was never made.
+**Alternatives considered:** recording it as "rejected" (rejected — it overstates
+what happened; no one ruled on it); leaving it numbered as concept 4 (rejected —
+a numbered slot with a port reserved reads as work in progress, which is exactly
+the misreading this entry exists to prevent).
+
+## 2026-07-28 — Panel state lives above both presentations
+**Decision:** Draft, submitted questions and the remit toggle moved from
+`AskPanel` into `AskProvider`. The panel component owns only refs and layout.
+**Why:** Quality review, and it was a real defect. The sidecar and the sheet each
+mount their own `AskPanel`, so crossing the breakpoint — rotating a tablet,
+dragging a window — unmounted one and mounted the other, silently discarding
+whatever had been typed. Losing a half-written question to a rotation is the kind
+of thing a reader blames themselves for. Verified: crossing 1024 → 1280 with a
+draft, a submitted question and an expanded remit preserved all three, with the
+composer's height recomputed (30px → 51px) from the restored draft.
+**Consequence worth recording:** because the provider sits in the root layout,
+state now survives client-side route navigation too — open on Overview, type,
+move to Repositories, and the draft is still there while the chips and context
+card follow the new route. `CONCEPTS.md` previously claimed the opposite; that
+claim was wrong and has been corrected rather than left as an understatement.
+**Alternatives considered:** rendering one panel and re-parenting it (rejected —
+React has no portal-preserving move between a flex child and a Dialog portal
+without remounting); persisting to `sessionStorage` (rejected — solves reload,
+which is not the reported problem, and adds a store this concept does not want).
+
+## 2026-07-28 — The persistent sidecar starts at 1280px, not 1024px
+**Decision:** `ASK_SIDECAR_MIN_WIDTH = 1280`. Below it, the sheet.
+**Why:** Arithmetic. At 1024px the fixed sidebar takes 232px and the sidecar
+400px, leaving **392px** of dashboard — narrower than the phone layout. A
+persistent panel that leaves no room for the work beside it has stopped being the
+thing it claims to be, and the whole argument for a non-modal sidecar is that you
+keep working while it is open. At 1280px the same panel leaves 648px.
+**How it is kept honest:** one exported constant drives the media query, and the
+Tailwind classes (`xl:block`, `xl:pr-[400px]`) are pinned to it by a source guard,
+because a mismatch would mount both presentations at once.
+**Also:** the sheet is now capped at 640px and centred rather than edge-to-edge.
+Full width is right on a phone; at 1152px it stretched the composer across most
+of a laptop screen and stranded the transcript in whitespace. 640px matches the
+evidence drawer's existing cap.
+**Verified:** 1024 → sheet, 1279 → sheet, 1280 → sidecar, exactly one mounted at
+each.
+
+## 2026-07-28 — Submitting a question is announced, not just rendered
+**Decision:** A visually-hidden `role="status" aria-live="polite"` region reports
+that the question was recorded and nothing was sent. The newest result is
+scrolled into view with `block: "nearest"`, and focus stays in the composer.
+**Why:** Focus deliberately does not move on submit, and on a short panel the
+notice lands below the fold — so for a screen-reader user, and for anyone on a
+laptop with the remit expanded, pressing Enter produced no perceptible change at
+all. The announcement carries the count (`Question 2 recorded…`) because an
+identical string does not re-announce, and a reader asking a second question
+would otherwise hear silence.
+**Why not focus the result:** moving focus to a notice steals it from the
+composer mid-thought and makes a keyboard user tab back to continue. Scrolling
+shows it; focus stays where the work is.
+
+## 2026-07-28 — The active-filter count goes through the canonical parser
+**Decision:** `countActiveFilters` runs the URL through
+`parseFilters` → `serializeFilters` and counts what survives, exactly as
+`hasActiveFilters` does. The hand-rolled `VIEW_PARAMS` list is gone.
+**Why:** The list counted raw param presence, so `?fam=nonsense` (invalid, parsed
+away) and `?arch=active` (an explicitly-written default) both read as "1 filter
+active" while the filter bar's Reset correctly showed the view as unfiltered.
+Two parts of the same screen disagreeing about whether a view is filtered is the
+same class of defect as the point-in-time headline. Now unit-tested — including
+a case that asserts the count agrees with `hasActiveFilters` across nine URLs.
+**Also fixed in the same pass:** Enter is guarded against IME composition via
+`nativeEvent.isComposing`, so committing a Japanese, Chinese or Korean candidate
+no longer sends a half-finished word; and a catalogue suggestion that asked "how
+much might that understate the estate" was made qualitative, because asking the
+assistant to size activity that leaves no trace is the one claim this product
+refuses to make.
+
+## 2026-07-28 — The Ask concept never fabricates an answer
+**Decision:** Sending a question renders the reader's own words back, followed by
+an explicit "Not connected in this concept" notice. No assistant persona, no
+generated text, no placeholder analysis. Suggestion chips populate the composer
+and nothing else.
+**Why:** A chat surface beside numbers about AI tooling is the single most likely
+place for this product to start implying something it cannot measure. A concept
+that renders a plausible-looking answer stops being a demo the moment someone
+screenshots it — the sentence outlives the caveat, and "the dashboard said" is
+how a made-up figure enters a meeting. Echoing the question is honest (they did
+type it) and demonstrates the whole interaction; everything after it is a
+statement about our own limits.
+**Alternatives considered:** A canned answer drawn from real page data (rejected
+— it would be correct today and wrong the moment a filter changed, and it teaches
+readers to trust a surface that cannot maintain that contract); a fully disabled
+Send (rejected — the task allowed it, but a dead button demonstrates nothing
+about the interaction being tested).
+
+## 2026-07-28 — The Ask panel narrows the page instead of covering it
+**Decision:** On desktop the panel is a non-modal `<aside>` rendered as a flex
+sibling of the content column, so opening it narrows the dashboard. No scrim, no
+overlay, no `aria-modal`. Below 1024px it becomes a modal sheet on the same Radix
+Dialog the evidence drawer uses.
+**Why:** The point of a *resident* surface is that you keep working while it is
+open — you ask about the chart you are looking at. A modal would cover the thing
+the question is about. Measured: `main` narrows 1568px → 1168px, exactly the
+400px panel, and a filter button beside the panel is still the top element at its
+own coordinates. The mobile exception is not a compromise but the same principle:
+a 400px sidecar against a 390px viewport leaves nothing to keep working on, so
+there the covering surface is the honest one, and it takes the focus trap,
+Escape and scroll lock that a covering surface owes the reader.
+**Alternatives considered:** One modal at all widths (rejected — kills the
+premise); one non-modal panel at all widths (rejected — unusable at 390px);
+hand-rolling a focus trap for the sheet (rejected — Radix is already a dependency
+and already does this correctly for the evidence drawer).
+
+## 2026-07-28 — Escape is scoped to the Ask panel, not the document
+**Decision:** On desktop the Escape handler lives on the panel container. Escape
+closes the panel when focus is inside it, and focus returns to the bar's Ask
+control.
+**Why:** A document-level handler would also fire while a filter popover is open,
+so one Escape would close both. A non-modal panel has no claim on keystrokes
+aimed at the page behind it — that is what makes it non-modal. Focus is moved
+into the panel on open, so Escape works immediately without the global listener.
+**Edge case handled:** the bar can be collapsed while the panel is open, which
+swaps the Ask control for the expand pill. Focusing the detached node would drop
+focus to `<body>` and strand a keyboard user at the top of the document, so the
+return falls back to whichever control the bar is currently showing.
+
+## 2026-07-28 — The Ask bar reports what is true, not what the source surface reports
+**Decision:** The bar's status line reads *Concept preview · Synthetic data ·
+&lt;current page&gt;*, replacing the source surface's chat model · breaker · spend today.
+The context card names the estate total and how many filters are active rather
+than the filtered population.
+**Why:** Two separate honesty problems. Keeping an operational row would have
+meant inventing a model name and a spend figure — the one genuinely dishonest
+thing available in a non-functional concept. And printing a filtered repository
+count in client chrome invites it to disagree with the figure on screen, which is
+exactly the defect this product has already fixed twice (the point-in-time
+headline, and the scope sentence under `?incstale=1`). The estate total is
+unambiguous; the filter count describes the slice without re-deriving its size.
+**Alternatives considered:** Plumbing the server-computed scope count into the
+shell (rejected for this concept — it couples client chrome to every page's
+aggregate for a number the page already shows a few inches away).
+
 ## 2026-07-28 — `executive-pulse-v1.1` supersedes `baseline-v1`
 **Decision:** The corrected baseline is parked as branch
 `stable/executive-pulse-v1.1` and annotated tag `executive-pulse-v1.1`, served

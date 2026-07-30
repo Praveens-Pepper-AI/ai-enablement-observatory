@@ -58,10 +58,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   is the skip link itself, and screen readers announce the
                   landmark on arrival.
                 */}
+                {/*
+                  `pb-28` reserves the floating Ask bar's lane. The bar is fixed
+                  to the viewport, so without it the last row of every page sits
+                  underneath the bar — content occluded by chrome, which is the
+                  standard failure of a resident surface.
+                */}
                 <main
                   id="main"
                   tabIndex={-1}
-                  className="mx-auto max-w-[1600px] px-6 py-6 outline-none focus:outline-none"
+                  className="mx-auto max-w-[1600px] px-6 pb-28 pt-6 outline-none focus:outline-none"
                 >
                   <PendingRegion>{children}</PendingRegion>
                 </main>

@@ -1,0 +1,1045 @@
+<title>Connecting the AI Enablement Observatory to GitLab</title>
+
+<style>
+  /* ─── Tokens ─────────────────────────────────────────────────────────── */
+  :root {
+    --ground:      #FBFCFC;
+    --surface:     #FFFFFF;
+    --sunken:      #F1F4F4;
+    --ink:         #101819;
+    --muted:       #546466;
+    --faint:       #7C8C8E;
+    --line:        #DDE4E4;
+    --line-strong: #C4D0D0;
+    --accent:      #0D6E6E;
+    --accent-ink:  #0A5555;
+    --accent-soft: #E4F1F0;
+    --positive:    #1B6E4A;
+    --caution:     #8A6414;
+    --critical:    #A33232;
+    --positive-soft: #E6F2EB;
+    --caution-soft:  #F7EFDC;
+    --critical-soft: #F7E8E7;
+    --shadow: 0 1px 2px rgb(16 24 25 / .05), 0 1px 3px rgb(16 24 25 / .06);
+
+    --serif: ui-serif, "Iowan Old Style", "Source Serif 4", Charter, Georgia, Cambria, serif;
+    --sans:  system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono:  ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:      #0C1112;
+      --surface:     #121A1B;
+      --sunken:      #0F1617;
+      --ink:         #E2EAEA;
+      --muted:       #95A6A7;
+      --faint:       #6E8081;
+      --line:        #22302F;
+      --line-strong: #334342;
+      --accent:      #4FBDB4;
+      --accent-ink:  #7FD4CC;
+      --accent-soft: #102A2A;
+      --positive:    #4FB584;
+      --caution:     #D2A340;
+      --critical:    #E0776F;
+      --positive-soft: #10251C;
+      --caution-soft:  #241D0F;
+      --critical-soft: #261413;
+      --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 1px 3px rgb(0 0 0 / .3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#0C1112; --surface:#121A1B; --sunken:#0F1617; --ink:#E2EAEA;
+    --muted:#95A6A7; --faint:#6E8081; --line:#22302F; --line-strong:#334342;
+    --accent:#4FBDB4; --accent-ink:#7FD4CC; --accent-soft:#102A2A;
+    --positive:#4FB584; --caution:#D2A340; --critical:#E0776F;
+    --positive-soft:#10251C; --caution-soft:#241D0F; --critical-soft:#261413;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 1px 3px rgb(0 0 0 / .3);
+  }
+  :root[data-theme="light"] {
+    --ground:#FBFCFC; --surface:#FFFFFF; --sunken:#F1F4F4; --ink:#101819;
+    --muted:#546466; --faint:#7C8C8E; --line:#DDE4E4; --line-strong:#C4D0D0;
+    --accent:#0D6E6E; --accent-ink:#0A5555; --accent-soft:#E4F1F0;
+    --positive:#1B6E4A; --caution:#8A6414; --critical:#A33232;
+    --positive-soft:#E6F2EB; --caution-soft:#F7EFDC; --critical-soft:#F7E8E7;
+    --shadow: 0 1px 2px rgb(16 24 25 / .05), 0 1px 3px rgb(16 24 25 / .06);
+  }
+
+  /* ─── Base ───────────────────────────────────────────────────────────── */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1240px; margin: 0 auto; padding: 0 24px 96px; }
+
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:hover { color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+  code, kbd, pre { font-family: var(--mono); font-variant-ligatures: none; }
+  :not(pre) > code {
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: .08em .35em;
+    font-size: .855em;
+    word-break: break-word;
+  }
+
+  /* ─── Masthead ───────────────────────────────────────────────────────── */
+  .masthead { padding: 56px 0 32px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .masthead h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(30px, 4.6vw, 46px);
+    line-height: 1.08;
+    letter-spacing: -.015em;
+    margin: 0 0 16px;
+    text-wrap: balance;
+    max-width: 20ch;
+  }
+  .lede { font-size: 17.5px; line-height: 1.62; color: var(--muted); max-width: 62ch; margin: 0; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+  .fact {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .02em;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 5px 11px; color: var(--muted);
+  }
+  .fact b { color: var(--ink); font-weight: 600; }
+
+  /* ─── Shell ──────────────────────────────────────────────────────────── */
+  .shell { display: block; }
+  @media (min-width: 1080px) {
+    .shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 56px; align-items: start; }
+    .rail { position: sticky; top: 28px; }
+  }
+  .rail { padding-top: 44px; }
+  .rail-title {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint); margin: 0 0 12px;
+  }
+  .rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .rail a {
+    display: block; padding: 5px 0; font-size: 13.5px; line-height: 1.35;
+    color: var(--muted); text-decoration: none; border-left: 2px solid transparent; padding-left: 12px;
+  }
+  .rail a:hover { color: var(--ink); border-left-color: var(--line-strong); }
+  @media (max-width: 1079px) { .rail { display: none; } }
+
+  /* ─── Sections ───────────────────────────────────────────────────────── */
+  .content { padding-top: 44px; min-width: 0; }
+  section { margin-bottom: 64px; scroll-margin-top: 24px; }
+  section > h2 {
+    font-family: var(--serif); font-weight: 600;
+    font-size: clamp(23px, 3vw, 29px); line-height: 1.2; letter-spacing: -.01em;
+    margin: 0 0 6px; text-wrap: balance;
+  }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 28px; max-width: 64ch; }
+  h3 {
+    font-family: var(--serif); font-weight: 600; font-size: 19px;
+    margin: 36px 0 10px; letter-spacing: -.005em;
+  }
+  h4 {
+    font-family: var(--sans); font-weight: 650; font-size: 14px;
+    margin: 26px 0 8px; letter-spacing: .005em;
+  }
+  p { max-width: 68ch; margin: 0 0 15px; }
+  ul, ol { max-width: 68ch; padding-left: 20px; margin: 0 0 15px; }
+  li { margin-bottom: 7px; }
+  li::marker { color: var(--faint); }
+
+  /* ─── Provenance tags — the organising device of this document ───────── */
+  .prov {
+    display: inline-block; font-family: var(--mono); font-size: 10px;
+    letter-spacing: .06em; text-transform: uppercase; font-weight: 600;
+    padding: 2px 6px; border-radius: 3px; vertical-align: 2px;
+    border: 1px solid;
+  }
+  .prov-gitlab  { color: var(--accent);   background: var(--accent-soft);   border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
+  .prov-derived { color: var(--muted);    background: var(--sunken);        border-color: var(--line-strong); }
+  .prov-yours   { color: var(--caution);  background: var(--caution-soft);  border-color: color-mix(in srgb, var(--caution) 38%, transparent); }
+  .prov-none    { color: var(--critical); background: var(--critical-soft); border-color: color-mix(in srgb, var(--critical) 34%, transparent); }
+  .prov-static  { color: var(--faint);    background: transparent;          border-color: var(--line-strong); }
+  .prov-excluded{ color: var(--caution);  background: var(--caution-soft);  border-color: color-mix(in srgb, var(--caution) 38%, transparent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 16px 18px; background: var(--surface);
+            border: 1px solid var(--line); border-radius: 8px; margin-bottom: 30px; }
+  .legend div { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+
+  /* ─── Tables ─────────────────────────────────────────────────────────── */
+  .scroller { overflow-x: auto; position: relative; margin: 0 0 20px;
+              border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 520px; }
+  thead th {
+    text-align: left; font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--faint); font-weight: 600;
+    padding: 10px 14px; background: var(--sunken); border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody td, tbody th { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+  tbody th { font-weight: 600; font-size: 13.5px; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+  /* ─── Code ───────────────────────────────────────────────────────────── */
+  pre {
+    background: var(--sunken); border: 1px solid var(--line); border-radius: 8px;
+    padding: 15px 17px; overflow-x: auto; font-size: 12.8px; line-height: 1.62;
+    margin: 0 0 20px; color: var(--ink);
+  }
+  pre .c { color: var(--faint); }
+  pre .k { color: var(--accent); }
+  pre .s { color: var(--positive); }
+  pre .del { color: var(--critical); }
+
+  /* ─── Callouts ───────────────────────────────────────────────────────── */
+  .note { border-left: 3px solid; border-radius: 0 7px 7px 0; padding: 14px 18px; margin: 0 0 22px; max-width: 70ch; }
+  .note p { margin: 0; max-width: none; font-size: 14.5px; }
+  .note p + p { margin-top: 9px; }
+  .note-h {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+    font-weight: 600; margin: 0 0 6px; display: block;
+  }
+  .trap  { border-color: var(--critical); background: var(--critical-soft); }
+  .trap  .note-h { color: var(--critical); }
+  .rule  { border-color: var(--accent); background: var(--accent-soft); }
+  .rule  .note-h { color: var(--accent); }
+  .watch { border-color: var(--caution); background: var(--caution-soft); }
+  .watch .note-h { color: var(--caution); }
+
+  /* ─── Pipeline diagram ───────────────────────────────────────────────── */
+  .flow { display: flex; flex-direction: column; gap: 0; margin: 0 0 24px; max-width: 640px; }
+  .flow-row { display: flex; align-items: stretch; gap: 12px; }
+  .flow-box {
+    flex: 1; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 15px;
+  }
+  .flow-box.keep { border-color: color-mix(in srgb, var(--accent) 42%, transparent); background: var(--accent-soft); }
+  .flow-box.build { border-color: color-mix(in srgb, var(--caution) 42%, transparent); background: var(--caution-soft); }
+  .flow-name { font-family: var(--mono); font-size: 12.5px; font-weight: 600;
+               display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .flow-tag { font-size: 9.5px; letter-spacing: .07em; text-transform: uppercase;
+              font-weight: 600; padding: 2px 6px; border-radius: 3px; border: 1px solid; }
+  .build-tag { color: var(--caution); border-color: color-mix(in srgb, var(--caution) 40%, transparent);
+               background: color-mix(in srgb, var(--caution) 10%, transparent); }
+  .keep-tag  { color: var(--accent);  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+               background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .flow-desc { font-size: 12.5px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+  .flow-arrow { text-align: center; color: var(--faint); font-size: 15px; line-height: 1; padding: 7px 0; }
+
+  /* ─── Steps ──────────────────────────────────────────────────────────── */
+  .step { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 18px; margin-bottom: 40px; }
+  .step-n {
+    font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+    background: var(--accent-soft); border-radius: 999px;
+    width: 30px; height: 30px; display: grid; place-items: center; margin-top: 2px;
+  }
+  .step h3 { margin-top: 0; }
+  .step > div:last-child { min-width: 0; }
+
+  hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+  .foot { border-top: 1px solid var(--line); padding-top: 22px; color: var(--faint); font-size: 13px; }
+  .foot p { max-width: 68ch; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <p class="eyebrow">Implementation guide · AI Enablement Observatory</p>
+    <h1>Connecting the Observatory to a real GitLab estate</h1>
+    <p class="lede">
+      The dashboard you have been handed runs entirely on synthetic data. Every figure is a
+      pure function of one seed, held in memory, written nowhere. Your job is to replace that
+      with a real estate <strong>without changing what any number means</strong> — and most of
+      this guide is about the second half of that sentence.
+    </p>
+    <div class="facts">
+      <span class="fact">build <b>ask-the-estate-v1</b></span>
+      <span class="fact">catalogue <b>2026.07.3</b></span>
+      <span class="fact"><b>27</b> signatures</span>
+      <span class="fact">dev port <b>4350</b></span>
+      <span class="fact"><b>73</b> tests</span>
+    </div>
+  </header>
+
+  <div class="shell">
+
+    <nav class="rail" aria-label="Contents">
+      <p class="rail-title">Contents</p>
+      <ol>
+        <li><a href="#inherit">What you're inheriting</a></li>
+        <li><a href="#model">The data model</a></li>
+        <li><a href="#gitlab">What GitLab gives you</a></li>
+        <li><a href="#build">Building the collector</a></li>
+        <li><a href="#honest">The rules that keep it honest</a></li>
+        <li><a href="#cost">Cost and rate limits</a></li>
+        <li><a href="#verify">Proving it works</a></li>
+        <li><a href="#reference">Signature reference</a></li>
+      </ol>
+    </nav>
+
+    <main class="content">
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="inherit">
+        <h2>What you're inheriting</h2>
+        <p class="sub">A Next.js 15 dashboard with no database, and a data layer that was
+          built from the start to have its source swapped out.</p>
+
+        <h3>There is no data store</h3>
+        <p>
+          This is the fact that reframes the whole task. <code>src/lib/dataset.ts</code> calls
+          <code>buildDataset()</code> — a deterministic generator — and caches the result in a
+          module-level variable for the life of the Node process. Nothing touches disk. There is
+          no database, no migration, no ORM, no cache layer.
+        </p>
+        <p>
+          So you are not swapping one API for another. <strong>You are introducing persistence to
+          an application that has never had any.</strong> The observation log you build is what
+          makes history possible, and history is what three of the four pages are about.
+        </p>
+
+        <h3>What moves, and what must not</h3>
+        <div class="flow">
+          <div class="flow-row">
+            <div class="flow-box build">
+              <div class="flow-name">src/lib/connect/ <span class="flow-tag build-tag">you build this</span></div>
+              <div class="flow-desc">GitLab client · signature matcher · diff engine · sweep orchestrator · store</div>
+            </div>
+          </div>
+          <div class="flow-arrow">↓ produces an append-only observation log</div>
+          <div class="flow-row">
+            <div class="flow-box keep">
+              <div class="flow-name">derive.ts <span class="flow-tag keep-tag">don’t touch</span></div>
+              <div class="flow-desc">foldObservations() → artifact state · computeSummaries() → per-repository stage</div>
+            </div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-row">
+            <div class="flow-box keep">
+              <div class="flow-name">filters · metrics · story <span class="flow-tag keep-tag">don’t touch</span></div>
+              <div class="flow-desc">Scope/evidence split · headline rates · weekly series · stage transitions</div>
+            </div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-row">
+            <div class="flow-box keep">
+              <div class="flow-name">four pages + the Ask surface <span class="flow-tag keep-tag">don’t touch</span></div>
+              <div class="flow-desc">Overview · Trends · Repositories · Catalogue, and the resident Ask panel</div>
+            </div>
+          </div>
+        </div>
+
+        <p>
+          You delete <code>src/lib/generate/</code>, add <code>src/lib/connect/</code>, and edit
+          <code>src/lib/dataset.ts</code>. That is the whole surface area.
+        </p>
+
+        <div class="note rule">
+          <span class="note-h">If you're editing derive.ts, stop</span>
+          <p>
+            <code>derive.ts</code> carries a comment saying it is deliberately independent of the
+            generator — it takes an observation log and produces stages, and it does not know or
+            care where the log came from. A connector that needs it changed is a connector
+            producing the wrong shape. Fix the shape, not the consumer.
+          </p>
+        </div>
+
+        <h3>Running it</h3>
+<pre><span class="c"># dev server on :4350 (this build)</span>
+npm run dev
+
+<span class="c"># the gate — typecheck, 73 tests, production build</span>
+npm run verify
+npx eslint .
+
+<span class="c"># production, after a build</span>
+npm start</pre>
+        <p>
+          Filter state lives entirely in the URL, so every view is a shareable link and the back
+          button works. Pages are server components: they parse <code>searchParams</code>, compute
+          aggregates, and render. The client ships no dataset.
+        </p>
+      </section>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="model">
+        <h2>The data model</h2>
+        <p class="sub">Ten tables. Two are computed on read, one is static, one has no
+          source in GitLab at all.</p>
+
+        <div class="legend">
+          <div><span class="prov prov-gitlab">GitLab</span> returned by a documented REST v4 endpoint</div>
+          <div><span class="prov prov-derived">derived</span> computed by code you don't touch</div>
+          <div><span class="prov prov-yours">yours</span> written by your collector</div>
+          <div><span class="prov prov-static">static</span> versioned in the repo, never fetched</div>
+          <div><span class="prov prov-none">no source</span> must come from outside GitLab</div>
+        </div>
+
+        <div class="scroller">
+          <table>
+            <thead>
+              <tr><th>Table</th><th>Provenance</th><th>Filled by</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><code>organizations</code></th>
+                <td><span class="prov prov-gitlab">GitLab</span> <span class="prov prov-none">+ no source</span></td>
+                <td><code>GET /groups</code>. But <code>division</code> has no GitLab equivalent — see below.</td>
+              </tr>
+              <tr>
+                <th><code>groups</code></th>
+                <td><span class="prov prov-gitlab">GitLab</span></td>
+                <td><code>GET /groups</code>. <code>parentId</code> builds the hierarchy; <code>depth</code> is derived from it.</td>
+              </tr>
+              <tr>
+                <th><code>repositories</code></th>
+                <td><span class="prov prov-gitlab">GitLab</span></td>
+                <td><code>GET /projects</code> plus <code>/languages</code> and <code>/repository/contributors</code>.</td>
+              </tr>
+              <tr>
+                <th><code>ownership</code></th>
+                <td><span class="prov prov-gitlab">GitLab</span></td>
+                <td>CODEOWNERS file → group members → <code>unknown</code>. Record which answered.</td>
+              </tr>
+              <tr>
+                <th><code>signatures</code></th>
+                <td><span class="prov prov-static">static</span></td>
+                <td>Not fetched. Versioned in <code>src/lib/signatures.ts</code>.</td>
+              </tr>
+              <tr>
+                <th><code>scanRuns</code></th>
+                <td><span class="prov prov-yours">yours</span></td>
+                <td>Your collector, about itself. One row per sweep.</td>
+              </tr>
+              <tr>
+                <th><code>scanTargets</code></th>
+                <td><span class="prov prov-yours">yours</span></td>
+                <td>Your collector, about each repository. Retained for 8 runs.</td>
+              </tr>
+              <tr>
+                <th><code>observations</code></th>
+                <td><span class="prov prov-yours">yours</span></td>
+                <td>The diff engine. <strong>Append-only — never update or delete a row.</strong></td>
+              </tr>
+              <tr>
+                <th><code>artifactStates</code></th>
+                <td><span class="prov prov-derived">derived</span></td>
+                <td><code>foldObservations()</code>. Cache it if you like; don't treat the cache as the record.</td>
+              </tr>
+              <tr>
+                <th><code>summaries</code></th>
+                <td><span class="prov prov-derived">derived</span></td>
+                <td><code>computeSummaries()</code>. Same.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>The field with no source</h3>
+<pre><span class="k">export interface</span> Organization {
+  division: <span class="k">string</span>;   <span class="c">// [derived] Business division label maintained outside GitLab</span>
+}</pre>
+        <p>
+          GitLab has no concept of &ldquo;Payments Platform belongs to Retail Banking&rdquo;. You need a
+          mapping from somewhere else — a checked-in file, or a feed from whatever holds your org
+          structure. Decide this before you start: a stale mapping groups repositories under a
+          division that was reorganised last quarter, and nothing in the product can detect that.
+        </p>
+
+        <h3>Every field already tells you where it comes from</h3>
+        <p>
+          <code>src/lib/types.ts</code> annotates each field <code>[GitLab]</code> or
+          <code>[derived]</code>, and every signature in the catalogue carries the exact endpoint
+          that would detect it. Between them, most of the connector spec is already written in the
+          codebase. Read the annotations rather than guessing.
+        </p>
+      </section>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="gitlab">
+        <h2>What GitLab gives you</h2>
+        <p class="sub">Five endpoint families, and one split that determines your entire cost profile.</p>
+
+        <div class="scroller">
+          <table>
+            <thead><tr><th>Endpoint</th><th>Fills</th><th>Frequency</th></tr></thead>
+            <tbody>
+              <tr>
+                <th><code>GET /groups</code></th>
+                <td>organizations, groups, hierarchy via <code>parent_id</code></td>
+                <td>every sweep</td>
+              </tr>
+              <tr>
+                <th><code>GET /projects</code></th>
+                <td><code>name</code>, <code>path_with_namespace</code>, <code>default_branch</code>, <code>archived</code>, <code>visibility</code>, <code>created_at</code>, <code>last_activity_at</code>, <code>empty_repo</code>, <code>topics</code>, <code>star_count</code></td>
+                <td>every sweep</td>
+              </tr>
+              <tr>
+                <th><code>GET /projects/:id/repository/tree</code></th>
+                <td><strong>19 of 27 signatures</strong></td>
+                <td>every sweep, one per repo</td>
+              </tr>
+              <tr>
+                <th><code>GET /projects/:id/repository/files/&hellip;/raw</code></th>
+                <td><strong>8 of 27 signatures</strong></td>
+                <td>only where the tree showed the file</td>
+              </tr>
+              <tr>
+                <th><code>GET /projects/:id/repository/commits?path=</code></th>
+                <td><code>commitSha</code>, <code>commitDate</code></td>
+                <td>only for artifacts that changed</td>
+              </tr>
+              <tr>
+                <th><code>GET /projects/:id/languages</code></th>
+                <td>language mix</td>
+                <td>monthly is fine</td>
+              </tr>
+              <tr>
+                <th><code>GET /projects/:id/repository/contributors</code></th>
+                <td><code>contributorCount</code></td>
+                <td>monthly is fine</td>
+              </tr>
+              <tr>
+                <th><code>GET /groups/:id/members</code></th>
+                <td>ownership fallback</td>
+                <td>every sweep</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>The 19 / 8 split</h3>
+        <p>
+          Nineteen signatures are pure path matches — <code>CLAUDE.md</code>,
+          <code>AGENTS.md</code>, <code>.cursor/rules/**</code>, <code>.claude/commands/**</code>.
+          One recursive tree listing answers all of them. You never open the file.
+        </p>
+        <p>
+          Eight need the file's contents: an AI key inside <code>.vscode/settings.json</code>, an
+          SDK in <code>package.json</code>, a job reference in <code>.gitlab-ci.yml</code>, an
+          agent path in <code>.gitignore</code>. Fetch a blob only when the tree already showed
+          the file exists and a signature actually needs to look inside it.
+        </p>
+
+        <div class="note watch">
+          <span class="note-h">This split is also a semantic boundary</span>
+          <p>
+            Those eight are exactly the signatures that go dark when a scan degrades. That is
+            where the <code>partial</code> outcome comes from — and downstream, it is where the
+            unknown transitions on the Adoption Story page originate. The cost split and the
+            honesty model are the same split.
+          </p>
+        </div>
+
+        <h4>Two encoding traps</h4>
+        <ul>
+          <li><strong>Path encoding.</strong> In the file-path segment, <code>/</code> becomes
+            <code>%2F</code>. <code>.claude/settings.json</code> is requested as
+            <code>.claude%2Fsettings.json</code>.</li>
+          <li><strong>Keyset pagination.</strong> Use <code>pagination=keyset</code>, not
+            <code>page=N</code>. Offset pagination degrades badly past a few thousand projects and
+            large instances may refuse it outright.</li>
+        </ul>
+      </section>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="build">
+        <h2>Building the collector</h2>
+        <p class="sub">Six steps, in order. Each produces something the next one consumes.</p>
+
+        <h3>Module layout</h3>
+        <div class="scroller">
+          <table>
+            <thead><tr><th>Module</th><th>Responsibility</th></tr></thead>
+            <tbody>
+              <tr><th><code>gitlab.ts</code></th><td>Authenticated client. Pagination, backoff, timeouts, typed errors. Nothing domain-specific.</td></tr>
+              <tr><th><code>estate.ts</code></th><td>Groups and projects → <code>Organization[]</code>, <code>Group[]</code>, <code>Repository[]</code></td></tr>
+              <tr><th><code>evidence.ts</code></th><td>Per repository: tree, then only the blobs a signature needs</td></tr>
+              <tr><th><code>match.ts</code></th><td>The five detection methods. Pure, no I/O — <strong>test this hard</strong></td></tr>
+              <tr><th><code>diff.ts</code></th><td>Previous states + current matches → observations</td></tr>
+              <tr><th><code>store.ts</code></th><td>Persistence. Read the previous sweep, append this one</td></tr>
+              <tr><th><code>sweep.ts</code></th><td>Orchestrator. One sweep end to end, then write the <code>ScanRun</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="step">
+          <div class="step-n">1</div>
+          <div>
+            <h3>Enumerate the estate</h3>
+            <p>
+              Walk groups and projects with keyset pagination. Map <code>parent_id</code> into the
+              hierarchy — <code>indexDataset()</code> computes ancestor chains from it, so you only
+              need the parent link right.
+            </p>
+            <div class="note trap">
+              <span class="note-h">Fetch archived repositories</span>
+              <p>
+                The product has an archived facet and defaults to excluding them. That is a
+                <em>view</em> decision made in <code>filters.ts</code>. Drop them at collection time
+                and the user's &ldquo;include archived&rdquo; control silently does nothing.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-n">2</div>
+          <div>
+            <h3>Resolve ownership</h3>
+            <p>Try in order, and record which one answered:</p>
+            <ol>
+              <li><code>CODEOWNERS</code> — also check <code>.gitlab/CODEOWNERS</code> and <code>docs/CODEOWNERS</code> → <code>source: "codeowners"</code></li>
+              <li><code>GET /groups/:id/members</code> → <code>source: "group_membership"</code></li>
+              <li>Neither → <code>source: "unknown"</code>, <code>teamName: null</code></li>
+            </ol>
+            <p>
+              Do not infer an owner from the most frequent committer. That is a person-level
+              inference, and this product does not make those. A realistic estate leaves 10–35%
+              unresolved; far below that usually means a group owner is answering for everything.
+            </p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-n">3</div>
+          <div>
+            <h3>Detect evidence</h3>
+            <p>Tree first, then only the blobs you need. The five detection methods:</p>
+            <div class="scroller">
+              <table>
+                <thead><tr><th>Method</th><th>Input</th><th>Implementation note</th></tr></thead>
+                <tbody>
+                  <tr><th><code>path_exact</code></th><td>tree paths</td><td>Exact match on the full path</td></tr>
+                  <tr><th><code>path_glob</code></th><td>tree paths</td><td><code>**/AGENTS.md</code> must match nested files, but the root one belongs to <code>sig.codex.agents_md</code> — don't double-count</td></tr>
+                  <tr><th><code>file_key</code></th><td>blob contents</td><td><strong>Parse, then look for the key.</strong> Substring-matching counts a key inside a comment</td></tr>
+                  <tr><th><code>dependency_name</code></th><td>blob contents</td><td>Look only in declared dependency sections</td></tr>
+                  <tr><th><code>ci_job_reference</code></th><td>blob contents</td><td>Parse the YAML; look inside job definitions</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note trap">
+              <span class="note-h">Malformed is not absent</span>
+              <p>
+                If you fetch a file and cannot parse it, that repository's content-based signatures
+                are <em>unevaluated</em> for this sweep. That is <code>partial</code>, not
+                <code>ok</code>. The natural implementation returns &ldquo;no match&rdquo; and
+                silently converts a parse failure into a claim about the team.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-n">4</div>
+          <div>
+            <h3>Turn matches into observations</h3>
+            <div class="scroller">
+              <table>
+                <thead><tr><th>Situation</th><th>Emit</th></tr></thead>
+                <tbody>
+                  <tr><td>Matched now, no prior state</td><td><code>added</code></td></tr>
+                  <tr><td>Matched, blob SHA changed</td><td><code>updated</code></td></tr>
+                  <tr><td>Matched, blob SHA unchanged</td><td><code>unchanged</code></td></tr>
+                  <tr><td>Matched, prior state was removed</td><td><code>added</code> — the fold counts it as a revision</td></tr>
+                  <tr><td>Absent, prior present, scan <code>ok</code></td><td><code>removed</code></td></tr>
+                  <tr><td><strong>Absent, prior present, scan not <code>ok</code></strong></td><td><strong>nothing</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Then one commit lookup per <em>changed</em> artifact for <code>commitSha</code> and
+              <code>commitDate</code>. On a steady-state sweep that is a small number.
+            </p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-n">5</div>
+          <div>
+            <h3>Record what you could not read</h3>
+            <p>Every attempted repository gets a <code>ScanTarget</code>, including the successes.</p>
+            <div class="scroller">
+              <table>
+                <thead><tr><th>Outcome</th><th>When</th><th>Product treats it as</th></tr></thead>
+                <tbody>
+                  <tr><th><code>ok</code></th><td>Tree complete, every needed blob fetched and parsed</td><td>evidence, or genuine absence</td></tr>
+                  <tr><th><code>partial</code></th><td>Tree truncated, or a blob failed or wouldn't parse</td><td><strong>unknown</strong></td></tr>
+                  <tr><th><code>failed</code></th><td>Could not read it at all</td><td><strong>unknown</strong></td></tr>
+                  <tr><th><code>skipped</code></th><td>Nothing to read — empty repo, no default branch</td><td><strong>unknown</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Map GitLab errors onto <code>ScanFailureReason</code> honestly: 403 →
+              <code>permission_denied</code>, 429 → <code>rate_limited</code>, timeout →
+              <code>timeout</code>, tree hit the pagination cap → <code>tree_truncated</code>,
+              over your walk budget → <code>repository_too_large</code>.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-n">6</div>
+          <div>
+            <h3>Swap the data source</h3>
+<pre><span class="c">// src/lib/dataset.ts — before</span>
+<span class="k">export function</span> getDataset(): IndexedDataset {
+  <span class="k">if</span> (cached) <span class="k">return</span> cached;
+  cached = indexDataset(<span class="del">buildDataset()</span>);   <span class="c">// synthetic</span>
+  <span class="k">return</span> cached;
+}
+
+<span class="c">// after</span>
+<span class="k">export async function</span> getDataset(): Promise&lt;IndexedDataset&gt; {
+  <span class="k">if</span> (cached) <span class="k">return</span> cached;
+  <span class="k">const</span> observations   = <span class="k">await</span> store.loadObservations();
+  <span class="k">const</span> artifactStates = foldObservations(observations);        <span class="c">// unchanged</span>
+  <span class="k">const</span> summaries      = computeSummaries({                     <span class="c">// unchanged</span>
+    repositories, artifactStates,
+    latestScanTargets: <span class="k">await</span> store.loadLatestScanTargets(),
+    today: todayIso(),
+  });
+  cached = indexDataset({ <span class="c">/* …assembled Dataset… */</span> });
+  <span class="k">return</span> cached;
+}</pre>
+            <p>
+              <code>getDataset</code> becomes async, so <code>loadPageView</code> in
+              <code>src/lib/page-data.ts</code> awaits it — a one-line change, since it is already
+              async and every page already awaits it. Cache with a TTL or invalidate when a sweep
+              finishes; don't rebuild per request.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="honest">
+        <h2>The rules that keep it honest</h2>
+        <p class="sub">Five invariants the product is held to. Three of them were defects found in
+          review, not principles imagined up front — which is why they are stated so bluntly.</p>
+
+        <div class="note rule">
+          <span class="note-h">Rule 1 — every rate shows its denominator</span>
+          <p>On the same line, at the same weight. A rate without its denominator is a rhetorical
+            device, not a measurement.</p>
+        </div>
+
+        <div class="note rule">
+          <span class="note-h">Rule 2 — evidence filters narrow the numerator, never the denominator</span>
+          <p>
+            <code>applyFilters</code> returns both <code>scopeRepositories</code> (the population)
+            and <code>repositories</code> (the matched set) for exactly this reason. Filtering to
+            one tool must answer &ldquo;how much of the estate carries this&rdquo;, never
+            &ldquo;100%&rdquo;. Collapse them and every filtered view in the product starts lying.
+          </p>
+        </div>
+
+        <div class="note rule">
+          <span class="note-h">Rule 3 — a repository you could not read is unknown, never "no evidence"</span>
+          <p>
+            This is the rule your collector is most likely to break, and it breaks silently.
+            <code>computeHeadline</code> counts <code>latestScanOutcome !== "ok"</code> as
+            unscanned; anything not <code>ok</code> is reported as unknown.
+          </p>
+        </div>
+
+        <div class="note rule">
+          <span class="note-h">Rule 4 — observedAt is not commitDate</span>
+          <p>
+            Two different facts: when the scanner saw it, and when a human last touched it. Store
+            both, always.
+          </p>
+        </div>
+
+        <div class="note rule">
+          <span class="note-h">Rule 5 — no per-developer measurement, ever</span>
+          <p>
+            The model has nowhere to put it, by design. There is no seat data, no telemetry, no
+            commit authorship. If a requirement needs one, the honest answer is that this model
+            cannot express it — not that it could be approximated from committer counts or file
+            churn. Both of those are person-level inferences dressed as repository facts.
+          </p>
+        </div>
+
+        <h3>The three traps</h3>
+
+        <div class="note trap">
+          <span class="note-h">Trap 1 — retrying failures away</span>
+          <p>
+            A collector that retries until something succeeds and persists only the win fills
+            <code>scanTargets</code> with <code>ok</code>. Coverage reads 100%. The unknown bucket
+            empties. The dashboard then asserts that every repository without evidence genuinely
+            has none — the exact overstatement the product exists to prevent.
+          </p>
+          <p>Retry transient failures. Persist what the sweep could actually establish.</p>
+        </div>
+
+        <div class="note trap">
+          <span class="note-h">Trap 2 — emitting <code>removed</code> on a scan that wasn't <code>ok</code></span>
+          <p>
+            Absence of a match on a scan you could not complete is not evidence of removal.
+            <code>foldObservations</code> carries the last known state forward when no observation
+            arrives — the repository keeps its stage, and the transition across the gap is reported
+            as unknown. Emit a <code>removed</code> there and you invent a lapse, which sends
+            someone to ask a team why they abandoned a tool they still have.
+          </p>
+        </div>
+
+        <div class="note trap">
+          <span class="note-h">Trap 3 — collapsing observed date into commit date</span>
+          <p>
+            Skip the commits call and every artifact appears created on your first sweep. Day one
+            becomes a mass-adoption event, and every cohort and transition figure inherits that
+            artefact. The evidence drawer shows both dates side by side so nobody mistakes
+            &ldquo;first observed&rdquo; for &ldquo;when they started&rdquo;.
+          </p>
+        </div>
+
+        <h3>Retention is a semantic decision</h3>
+        <p>
+          <code>SCAN_TARGET_RETENTION_RUNS = 8</code> in <code>src/lib/types.ts</code>. Per-repository
+          outcomes are kept for 8 runs; older runs keep only aggregate counts.
+        </p>
+        <p>Readability therefore has <strong>three</strong> states, and two of them are not the same claim:</p>
+        <div class="scroller">
+          <table>
+            <thead><tr><th>State</th><th>Means</th></tr></thead>
+            <tbody>
+              <tr><th><code>readable</code></th><td>that sweep read it cleanly</td></tr>
+              <tr><th><code>unreadable</code></th><td>that sweep failed, was skipped, or truncated</td></tr>
+              <tr><th><code>unrecorded</code></th><td>detail for that sweep is no longer retained — we no longer know either way</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Only <code>unreadable</code> makes a transition unknown. <code>unrecorded</code> is
+          weaker and is counted separately. Change the retention and the Adoption Story page's
+          default comparison window moves with it — they are wired to the same constant on purpose.
+        </p>
+      </section>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="cost">
+        <h2>Cost and rate limits</h2>
+        <p class="sub">Per weekly sweep, at roughly 1,280 repositories.</p>
+
+        <div class="scroller">
+          <table>
+            <thead><tr><th>Call</th><th>Count</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><th>Trees</th><td class="num">1,300–2,000</td><td>one per repo, plus pagination</td></tr>
+              <tr><th>Blob reads</th><td class="num">3,000–4,000</td><td>only where the tree showed a candidate</td></tr>
+              <tr><th>Commit lookups</th><td class="num">low hundreds</td><td>only for changed artifacts</td></tr>
+              <tr><th>Languages + contributors</th><td class="num">~2,560</td><td>move to monthly to cut this</td></tr>
+              <tr><th>Estate enumeration</th><td class="num">~50</td><td>keyset paginated</td></tr>
+              <tr><th><strong>Total</strong></th><td class="num"><strong>8,000–10,000</strong></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note watch">
+          <span class="note-h">Get the limit, don't assume it</span>
+          <p>
+            Whether ten thousand requests is minutes or hours depends entirely on your instance's
+            configured rate limit. Self-managed limits vary widely and the default is not the same
+            as gitlab.com's — ask your GitLab administrator for the actual number rather than
+            sizing against a guess.
+          </p>
+        </div>
+
+        <p>
+          Practical shape: a concurrency cap in the low tens, exponential backoff on 429 honouring
+          <code>Retry-After</code>, and a per-repository budget so one enormous monorepo cannot
+          consume the sweep. When you hit that budget the outcome is
+          <code>repository_too_large</code> — a recorded fact, not a failure to hide.
+        </p>
+
+        <h3>Token scope</h3>
+        <p>
+          Read-only, with <code>read_api</code> and <code>read_repository</code> over the groups in
+          scope. A token that cannot see private repositories does not produce a smaller estate —
+          it produces <code>permission_denied</code> on every sweep, and those become
+          <em>permanent</em> unknowns. That is correct behaviour and it surfaces on the coverage
+          tile, which is the point; but it means a badly-scoped token shows up as a data-quality
+          problem rather than a silent absence.
+        </p>
+      </section>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="verify">
+        <h2>Proving it works</h2>
+        <p class="sub">A connector that returns plausible numbers is not evidence of anything.
+          Each check below catches a specific wrong answer.</p>
+
+        <h3>Shape checks after the first sweep</h3>
+        <div class="scroller">
+          <table>
+            <thead><tr><th>Check</th><th>Expected</th><th>A failure means</th></tr></thead>
+            <tbody>
+              <tr><th>Coverage</th><td>&gt; 90%, <strong>&lt; 100%</strong></td><td>100% almost certainly means failures are being retried away or not recorded</td></tr>
+              <tr><th>Ownership unresolved</th><td>10–35%</td><td>far below suggests a group owner answering for everything</td></tr>
+              <tr><th>Distinct failure reasons</th><td>more than one</td><td>a single reason suggests one error path swallowing the rest</td></tr>
+              <tr><th><code>commitDate</code> spread</th><td>months to years back</td><td>all equal to <code>observedAt</code> means you aren't fetching commit metadata</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note watch">
+          <span class="note-h">100% coverage is the most suspicious number you can produce</span>
+          <p>
+            Some repositories genuinely cannot be read. A token without access fails every sweep,
+            and that is a fact worth showing rather than a bug to eliminate.
+          </p>
+        </div>
+
+        <h3>The second sweep is the first real test</h3>
+        <p>
+          Sweep one emits <code>added</code> for everything — unavoidable and correct. Sweep two is
+          what proves the diff engine works: total observations should fall sharply,
+          <code>unchanged</code> should dominate, and <code>added</code>/<code>removed</code>
+          should appear only where something genuinely moved.
+        </p>
+        <p>
+          Construct the important case deliberately: revoke access to one repository before sweep
+          two, then confirm it carries its stage forward, appears as unknown rather than lapsed,
+          and shows up in the coverage figure.
+        </p>
+
+        <h3>Browser checks</h3>
+        <div class="scroller">
+          <table>
+            <thead><tr><th>Check</th><th>Where</th><th>Expected</th></tr></thead>
+            <tbody>
+              <tr><th>Denominator fixed under a facet</th><td><code>/?fam=cursor</code></td><td>matched count falls; <em>of N in scope</em> does <strong>not</strong></td></tr>
+              <tr><th>Unknown reported</th><td>Overview coverage tile</td><td>non-zero, matching your <code>scanTargets</code></td></tr>
+              <tr><th>Point-in-time agreement</th><td><code>/?to=&lt;earlier sweep&gt;</code></td><td>tile and chart agree</td></tr>
+              <tr><th>Page overflow</th><td>1800px and 390px</td><td><code>scrollWidth − clientWidth === 0</code></td></tr>
+              <tr><th>Console</th><td>every route, both widths</td><td>no messages</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Run the fixed-denominator check first. If filtering to one tool family makes the rate read
+          100%, <code>scopeRepositories</code> and <code>repositories</code> have been collapsed
+          somewhere.
+        </p>
+
+        <h3>Hand-check three repositories</h3>
+        <p>
+          Pick one with a rich AI setup, one with nothing, one archived. Open each in GitLab, list
+          what is actually there, and compare against the evidence drawer at
+          <code>/repositories?repo=&lt;id&gt;</code>. Confirm glob signatures show the
+          <strong>concrete path</strong> — a real file, not a pattern.
+        </p>
+      </section>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <section id="reference">
+        <h2>Signature reference</h2>
+        <p class="sub">Catalogue 2026.07.3. The catalogue in <code>src/lib/signatures.ts</code> is
+          the source of truth — if it and this table disagree, it is right and this is stale.</p>
+        <p style="font-size:13.5px;color:var(--muted);max-width:68ch;">
+          <span class="prov prov-excluded">not in rate</span> marks the two signatures that are
+          detected and shown but never counted toward enablement. This is a property of the
+          <em>metric</em>, not of where the data comes from — your collector treats them like any
+          other signature.
+        </p>
+
+        <h3>Tree-only — 19 signatures, one call per repository</h3>
+        <div class="scroller">
+          <table>
+            <thead><tr><th>Signature</th><th>Pattern</th><th>Confidence</th></tr></thead>
+            <tbody>
+              <tr><th><code>sig.claude_code.claude_md</code></th><td><code>CLAUDE.md</code></td><td>high</td></tr>
+              <tr><th><code>sig.claude_code.settings</code></th><td><code>.claude/settings.json</code></td><td>high</td></tr>
+              <tr><th><code>sig.claude_code.commands</code></th><td><code>.claude/commands/**/*.md</code></td><td>high</td></tr>
+              <tr><th><code>sig.claude_code.agents</code></th><td><code>.claude/agents/**/*.md</code></td><td>high</td></tr>
+              <tr><th><code>sig.codex.agents_md</code></th><td><code>AGENTS.md</code></td><td>high</td></tr>
+              <tr><th><code>sig.codex.config</code></th><td><code>.codex/config.toml</code></td><td>high</td></tr>
+              <tr><th><code>sig.codex.nested_agents</code></th><td><code>**/AGENTS.md</code></td><td>medium</td></tr>
+              <tr><th><code>sig.copilot.instructions</code></th><td><code>.github/copilot-instructions.md</code></td><td>high</td></tr>
+              <tr><th><code>sig.copilot.prompt_files</code></th><td><code>.github/prompts/**/*.prompt.md</code></td><td>high</td></tr>
+              <tr><th><code>sig.cursor.rules_legacy</code></th><td><code>.cursorrules</code></td><td>high</td></tr>
+              <tr><th><code>sig.cursor.rules_dir</code></th><td><code>.cursor/rules/**/*.mdc</code></td><td>high</td></tr>
+              <tr><th><code>sig.cursor.ignore</code></th><td><code>.cursorignore</code></td><td>medium</td></tr>
+              <tr><th><code>sig.gemini.gemini_md</code></th><td><code>GEMINI.md</code></td><td>high</td></tr>
+              <tr><th><code>sig.gemini.settings</code></th><td><code>.gemini/settings.json</code></td><td>high</td></tr>
+              <tr><th><code>sig.mcp.root_config</code></th><td><code>.mcp.json</code></td><td>high</td></tr>
+              <tr><th><code>sig.mcp.vscode_config</code></th><td><code>.vscode/mcp.json</code></td><td>high</td></tr>
+              <tr><th><code>sig.other.aider</code></th><td><code>.aider.conf.yml</code></td><td>high</td></tr>
+              <tr><th><code>sig.other.windsurf</code></th><td><code>.windsurfrules</code></td><td>high</td></tr>
+              <tr><th><code>sig.governance.ai_policy</code> <span class="prov prov-excluded">not in rate</span></th><td><code>docs/{ai-usage-policy,ai-policy,AI_POLICY}.md</code></td><td>low</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Content-based — 8 signatures, blob read required</h3>
+        <div class="scroller">
+          <table>
+            <thead><tr><th>Signature</th><th>File</th><th>Method</th><th>Confidence</th></tr></thead>
+            <tbody>
+              <tr><th><code>sig.claude_code.hooks</code></th><td><code>.claude/settings.json</code></td><td>file_key</td><td>medium</td></tr>
+              <tr><th><code>sig.claude_code.cli_dependency</code></th><td><code>package.json</code></td><td>dependency_name</td><td>medium</td></tr>
+              <tr><th><code>sig.copilot.vscode_settings</code></th><td><code>.vscode/settings.json</code></td><td>file_key</td><td>medium</td></tr>
+              <tr><th><code>sig.mcp.internal_server</code></th><td><code>.mcp.json</code></td><td>file_key</td><td>medium</td></tr>
+              <tr><th><code>sig.internal.ci_job</code></th><td><code>.gitlab-ci.yml</code></td><td>ci_job_reference</td><td>medium</td></tr>
+              <tr><th><code>sig.heuristic.gitignore_agent_paths</code></th><td><code>.gitignore</code></td><td>file_key</td><td>low</td></tr>
+              <tr><th><code>sig.heuristic.contributing_mention</code></th><td><code>CONTRIBUTING.md</code></td><td>file_key</td><td>low</td></tr>
+              <tr><th><code>sig.internal.sdk_dependency</code> <span class="prov prov-excluded">not in rate</span></th><td>manifest by stack</td><td>dependency_name</td><td>low</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>The two excluded from the enablement rate</h3>
+        <p>
+          <code>sig.internal.sdk_dependency</code> and <code>sig.governance.ai_policy</code> are
+          catalogued, filterable and shown in the evidence drawer — and they never reach the
+          headline. A model SDK in a manifest means the team is <em>building</em> an AI feature; a
+          local policy document means somebody wrote one. Neither means a developer tool was
+          configured, and both would have inflated the rate by a wide margin.
+        </p>
+        <p>
+          <code>isEnablementSignature()</code> in <code>src/lib/signatures.ts</code> enforces this.
+          Your collector still detects them normally — the exclusion happens downstream.
+        </p>
+      </section>
+
+      <footer class="foot">
+        <p>
+          Agent-facing companions to this guide live in <code>docs/ai/</code>: the connector
+          how-to, the full data contract, the generated signature-to-endpoint map, and the
+          verification protocol. Product scope is in <code>docs/SCOPE.md</code>; every consequential
+          choice, including the ones that became the rules above, is dated in
+          <code>docs/DECISIONS.md</code>.
+        </p>
+        <p>
+          This build runs on synthetic data. No GitLab instance is connected, and every figure on
+          screen is generated for demonstration.
+        </p>
+      </footer>
+
+    </main>
+  </div>
+</div>

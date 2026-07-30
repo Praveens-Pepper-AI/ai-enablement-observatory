@@ -106,4 +106,87 @@ describe("measurement language guards", () => {
     expect(shell).toContain("Synthetic data");
     expect(shell).toContain("No GitLab instance is connected");
   });
+
+  it("never asks the Ask surface to size what leaves no trace", () => {
+    // A suggestion may name the method's blind spots; it must not ask how much
+    // invisible adoption there might be. Quantifying what leaves no trace is the
+    // one claim this product refuses to make, and a suggestion chip is the
+    // easiest place for it to slip back in.
+    const suggestions = read("src/components/ask/ask-suggestions.ts");
+    const questions = [...suggestions.matchAll(/question:\s*\n?\s*"([^"]+)"/g)].map((m) => m[1]);
+    expect(questions.length).toBeGreaterThan(8);
+    for (const question of questions) {
+      expect(question, `suggestion must not quantify the invisible: "${question}"`).not.toMatch(
+        /how much .*(understate|miss|invisible|unseen)|how many .*(never|not) (appear|show|trace)/i,
+      );
+      expect(question, `suggestion must not ask about people: "${question}"`).not.toMatch(
+        /\bdevelopers?\b|\bengineers?\b|\bpeople\b|\bwho (is|are) using\b/i,
+      );
+    }
+  });
+});
+
+describe("Ask surface guards", () => {
+  /**
+   * These pin the properties the concept's honesty and accessibility rest on.
+   * They are source tripwires, not behaviour tests — the Vitest environment is
+   * `node`, so the rendered behaviour behind each one is browser-verified and
+   * recorded in docs/CONCEPTS.md. What they buy is that a future edit removing
+   * the construct fails here rather than silently.
+   */
+  it("never renders a fabricated answer", () => {
+    const panel = read("src/components/ask/ask-panel.tsx");
+    expect(panel).toContain("Not connected in this concept");
+    expect(panel).toContain("nothing was generated");
+    // No assistant persona and no generated-text affordance.
+    expect(panel).not.toMatch(/\bassistantMessage\b|\bstreaming\b|\bfetch\(/);
+  });
+
+  it("keeps submission perceivable without stealing focus", () => {
+    const panel = read("src/components/ask/ask-panel.tsx");
+    expect(panel).toContain('role="status"');
+    expect(panel).toContain('aria-live="polite"');
+    // Reveals the newest result by scrolling, never by focusing it.
+    expect(panel).toContain('scrollIntoView({ block: "nearest" })');
+    expect(panel).not.toMatch(/resultRef\.current\?\.focus\(\)/);
+  });
+
+  it("guards Enter against an IME composition", () => {
+    // Without this, Enter while composing Japanese, Chinese or Korean text
+    // submits a half-finished word instead of committing the candidate.
+    expect(read("src/components/ask/ask-panel.tsx")).toContain("nativeEvent.isComposing");
+  });
+
+  it("holds panel state above both presentations", () => {
+    // Draft, transcript and remit state must survive crossing the breakpoint,
+    // so they cannot live in the component the presentations each mount.
+    const panel = read("src/components/ask/ask-panel.tsx");
+    const context = read("src/components/ask/ask-context.tsx");
+    for (const key of ["draft", "asked", "remitOpen"]) {
+      expect(context, `${key} belongs to the provider`).toContain(key);
+    }
+    expect(panel).toContain("useAsk()");
+    expect(panel, "panel must not own semantic state").not.toMatch(
+      /useState<string\[\]>|useState\(""\)/,
+    );
+  });
+
+  it("drives both presentations from one breakpoint constant", () => {
+    const context = read("src/components/ask/ask-context.tsx");
+    expect(context).toContain("export const ASK_SIDECAR_MIN_WIDTH = 1280");
+    // The Tailwind classes must agree with it, or two presentations mount at once.
+    expect(read("src/components/ask/ask-surface.tsx")).toContain("xl:block");
+    expect(read("src/components/ask/ask-bar.tsx")).toContain('"xl:pr-[400px]"');
+  });
+
+  it("counts active filters through the canonical parser", () => {
+    // A hand-rolled param list would count invalid values and explicit defaults,
+    // and disagree with the filter bar's own Reset affordance.
+    const panel = read("src/components/ask/ask-panel.tsx");
+    expect(panel).toContain("countActiveFilters");
+    expect(panel).not.toContain("VIEW_PARAMS");
+    const helper = read("src/lib/ask-view.ts");
+    expect(helper).toContain("parseFilters");
+    expect(helper).toContain("serializeFilters");
+  });
 });

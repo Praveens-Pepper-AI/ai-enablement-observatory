@@ -27,15 +27,15 @@ in full.
 
 ```bash
 npm install
-npm run dev        # http://localhost:4310
+npm run dev        # http://localhost:4350 on this concept branch
 npm run verify     # typecheck + tests + production build
 ```
 
 | Script | Does |
 |---|---|
-| `npm run dev` | Dev server on :4310 |
+| `npm run dev` | Dev server on :4350 (this concept branch) |
 | `npm run build` / `npm start` | Production build and serve |
-| `npm test` | Vitest — data layer, filter engine, metrics |
+| `npm test` | Vitest — data layer, filter engine, metrics, Ask view helpers |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` | ESLint (next/core-web-vitals + next/typescript) |
 | `npm run verify` | All of the above, in order |
@@ -48,6 +48,10 @@ npm run verify     # typecheck + tests + production build
 | **Adoption trends** (`/trends`) | How the rate, tool mix and artifact churn moved over twelve months; cohort durability; scan coverage over time |
 | **Repositories** (`/repositories`) | Every repository in scope, with drill-down to file path, commit, scan run and the caveat attached to each signature |
 | **Catalogue & method** (`/catalog`) | Every detection signature with its GitLab API provenance, and an explicit account of what this method cannot see |
+
+On this concept branch every page also carries **Ask the estate** — a resident,
+non-functional conversational surface. See [`docs/CONCEPTS.md`](docs/CONCEPTS.md)
+section 5.
 
 ## Architecture
 

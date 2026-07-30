@@ -222,6 +222,16 @@
   }
 }
 
+/* The Ask sheet rises from the bottom edge, so it cannot reuse `drawer-in`,
+   which slides in from the right. Both are neutralised by the
+   prefers-reduced-motion block at the foot of this file. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
 @keyframes pop-in {
   from {
     transform: translateY(-4px) scale(0.98);
@@ -235,6 +245,10 @@
 
 .animate-overlay {
   animation: overlay-in 160ms ease-out;
+}
+
+.animate-sheet {
+  animation: sheet-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .animate-pop {
