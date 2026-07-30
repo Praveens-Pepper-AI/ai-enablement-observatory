@@ -11,7 +11,7 @@ comparable. Any variation must be justified in that concept's row.
 | # | Concept | Branch | Tag | Worktree | Port | Status |
 |---|---|---|---|---|---|---|
 | 1 | Executive Pulse | `stable/executive-pulse-v1.1` | `executive-pulse-v1.1` | `../AI-Usage-stable` | 4310 | ✅ **parked (current stable)** |
-| 2 | Portfolio Compare | `concept/portfolio-compare` | — | `../AI-Usage-portfolio` | 4320 | ⬜ not started |
+| 2 | Portfolio Compare | `stable/portfolio-compare-v1` | `portfolio-compare-v1` | `../AI-Usage-portfolio` | 4320 | ✅ **parked** |
 | 3 | Adoption Story | `concept/adoption-story` | — | `../AI-Usage-story` | 4330 | ⬜ not started |
 | 4 | Portfolio Topology *(optional)* | `concept/topology` | — | `../AI-Usage-topology` | 4340 | ⬜ not started |
 
@@ -90,24 +90,106 @@ Screenshots in `docs/screenshots/`.
 
 ---
 
-## 2 · Portfolio Compare — *not started*
+## 2 · Portfolio Compare — parked
 
-**Hypothesis.** The question an executive actually acts on is not "what is the
-rate" but "who is exposed". A portfolio view should surface **whitespace**
-(business units with material engineering headcount and near-zero enablement) and
-**concentration risk** (enablement resting on a handful of teams, so a
-reorganisation would erase the trend).
+| | |
+|---|---|
+| **Stable branch** | `stable/portfolio-compare-v1` |
+| **Tag** | `portfolio-compare-v1` (annotated) |
+| **Working branch** | `concept/portfolio-compare` — history preserved, still the branch to build on |
+| **Cut from** | `executive-pulse-v1.1` (`8bd6f1c`) — the stable Executive Pulse park point, untouched |
+| **Code SHA** | code tree identical to `bd0e19734c25366610c31a3087b7a11ca51cb1d1`; the tag sits one docs-only commit later, so `git diff bd0e197 portfolio-compare-v1 -- src/` is empty |
+| **Worktree** | `../AI-Usage-portfolio` (isolated `node_modules`) |
+| **Port / URL** | 4320 — http://localhost:4320 |
+| **Status** | **Parked. Do not amend, move or force-update.** A concept park point, not a release candidate. |
 
-**Planned differentiators.**
-- Business-unit comparison matrix rather than a ranked list.
-- Explicit whitespace and concentration measures — new derived metrics, not a
-  re-cut of the existing ones.
-- Ranking that accounts for denominator size, so a 7-of-11 group cannot outrank
-  a 33-of-58 one.
+**SHA identity, honestly.** A commit cannot contain its own SHA, so this document
+names the tag and asserts *code-tree identity* against `bd0e197` rather than an
+impossible self-reference. The claim is falsifiable: `git diff bd0e197
+portfolio-compare-v1 -- src/` returns nothing. The park commit's own full SHA is
+reported in the build record, and `git rev-parse portfolio-compare-v1^{commit}`
+is the authority.
 
-**Why it is a distinct hypothesis.** The baseline can tell you the rate per group.
-It cannot tell you that 62% of all enabled repositories sit inside three groups,
-which is the finding that changes a decision.
+**Relationship to Executive Pulse.** `executive-pulse-v1.1` remains the current
+stable baseline of the product. `portfolio-compare-v1` parks an *exploration*
+built on top of it — the two are siblings, not a succession. Nothing here
+supersedes the baseline.
+
+**Durability.** The park holds only while `concept/portfolio-compare` advances
+and `stable/portfolio-compare-v1` does not. The tag is the real anchor; the
+branch is a convenience for checking out and serving.
+
+### Hypothesis
+
+The actionable executive question is not only the estate rate but **where the
+unconverted estate sits** and **how much of today's enablement rests on a few
+groups**. The Overview can tell you the rate per group; it cannot tell you which
+group holds 54 unconverted readable repositories, or whether the trend would
+survive a reorganisation.
+
+### Differentiators over the baseline
+
+- **Whitespace ranked by absolute headroom**, not by rate. A 12-repository group
+  at 8% is a rounding error; `trading-systems` holds 54 unconverted readable
+  repositories and is where a rollout moves the enterprise number.
+- **Wilson score intervals** on every group rate. Strength ranks on the *lower*
+  bound, weakness on the *upper* bound, so a small denominator cannot win either
+  list on noise — the defect that let 7-of-11 outrank 33-of-58.
+- **Concentration as an effective group count** (numbers-equivalent of a
+  normalised Herfindahl index), which reads as "enablement is spread across N
+  groups' worth" rather than as an opaque index value.
+- **Interpretation follows the measurement.** The concentration narrative is
+  computed from the index, not scripted — at 0.05 it says enablement is broadly
+  spread rather than asserting fragility the data contradicts.
+- **Representation gap** per unit: share of enabled minus share of estate, so a
+  unit punching above or below its size is visible directly.
+- **The comparison is a real `<table>`** with a caption and row headers, so the
+  screen-reader experience is the artifact rather than a fallback.
+
+### Demotion, so this is one slice and not a widget wall
+
+The Overview's "Where it stands, and where it moved" card dropped from an
+eight-row per-group list to the top three plus a link into Portfolio Compare.
+The detailed cut now has a proper home, so carrying both was duplication.
+
+### Metric definitions
+
+| Measure | Definition | Denominator |
+|---|---|---|
+| `readable` | in scope − not fully read | the unit's in-scope repositories |
+| `headroom` | readable − enabled | readable repositories only — unknowns excluded |
+| `rate` | enabled ÷ readable | readable repositories |
+| `ratePopulation` | enabled ÷ in scope | the full population |
+| `rateLower` / `rateUpper` | Wilson 95% interval on `rate` | readable repositories — an unread repo is not a trial |
+| `shareOfEnabled` | unit enabled ÷ all enabled in scope | the enabled population |
+| `representationGap` | shareOfEnabled − shareOfEstate | both stated on the row |
+| `hhiNormalised` | (Σ share² − 1/n) ÷ (1 − 1/n) | shares of the enabled population |
+| `effectiveUnits` | 1 ÷ Σ share² | as above |
+
+All derived; none supplied by GitLab. Every one is labelled as derived on screen.
+
+### Verification
+
+`npm run verify` in the worktree: strict typecheck, **76 tests** (54 inherited
+from the baseline, 22 added for Wilson behaviour, whitespace ordering,
+concentration invariants and the readable/unknown partition), production build.
+ESLint clean, no console errors or warnings. All five routes 200 on 4320.
+Desktop and 390px: 0px document overflow, matrix scrolls inside its
+own container, active nav item visible, core filter applied and reset with the
+denominator held at the full in-scope population.
+
+### Known limitations
+
+- Concentration is measured over second-level groups; the choice of level
+  changes the index, and the page states which level it used.
+- The minimum rankable size (10 repositories) is a judgement call, stated on the
+  card. Below it a Wilson bound is still correct but too wide to act on.
+- Whitespace says nothing about whether a group *should* adopt — only that it
+  has not. Regulated groups may have deliberate reasons.
+- Headroom is a **floor**: repositories the sweep could not read are excluded, so
+  the true unconverted estate is at least the figure shown and possibly larger.
+- Concentration is unaffected by unreadable repositories, because its shares are
+  taken over the enabled population. Population semantics are unchanged.
 
 ---
 

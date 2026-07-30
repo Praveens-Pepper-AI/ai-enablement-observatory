@@ -5,6 +5,24 @@ Newest at the top.
 
 Format:
 ```
+## 2026-07-28 — Portfolio Compare parked at `portfolio-compare-v1`
+**Decision:** Concept 2 is parked as branch `stable/portfolio-compare-v1` and
+annotated tag `portfolio-compare-v1`, both new refs on a docs-only commit whose
+`src/` tree is identical to `bd0e197`. `concept/portfolio-compare` keeps its full
+history and remains the branch to build on. No existing tag was moved.
+**Why:** The concept reached a verified state worth returning to exactly — after
+the headroom correction, the doc alignment and a readiness gate. Without an
+immutable ref, "the version we demoed" is a moving branch tip.
+**Why a branch as well as a tag:** the tag is the anchor; the branch is a
+convenience for checking out and serving. The park holds only while
+`concept/portfolio-compare` advances and the stable branch does not.
+**Identity:** the park commit cannot contain its own SHA, so the doc asserts
+code-tree identity against `bd0e197`, proved by an empty
+`git diff bd0e197 portfolio-compare-v1 -- src/`.
+**Provenance note:** `bd0e197` was authored outside the session that produced the
+rest of this branch. It is a docs-only change consistent with the headroom
+correction; its `src/` tree is what was verified and served.
+
 ## YYYY-MM-DD — <short title>
 **Decision:** what we chose.
 **Why:** the reason, in one or two lines.
@@ -12,6 +30,66 @@ Format:
 ```
 
 ---
+
+## 2026-07-28 — Headroom excludes unreadable repositories
+**Decision:** `readable = total − unscanned`; `headroom = readable − enabled`.
+Per unit, `enabled + headroom + unscanned = total`, asserted in tests. `rate`
+becomes `enabled / readable`, with `ratePopulation` (`enabled / total`) retained
+alongside it. Wilson bounds move onto `readable`.
+**Why:** Independent readback caught it. The page caveat said unreadable
+repositories were held out as unknown while the arithmetic defined
+`headroom = total − enabled`, quietly counting them as opportunity. The copy and
+the computation disagreed, and the computation was the one violating the product
+rule that a scan failure is unknown, never absence. It overstated the headline
+opportunity by 28 repositories (479 → 451).
+**Why the interval moved too:** a Wilson interval is about the trials actually
+observed. An unreadable repository is not a trial; including it in the
+denominator was the same defect one layer down.
+**Concentration deliberately unchanged:** its shares are computed over the
+*enabled* population, so an unknown never enters the numerator and HHI,
+effective units and top-three share were already clean. Only `totalHeadroom` was
+affected. Changing the rest would have been churn dressed as a fix.
+**Alternatives considered:** Keeping `rate` on the population denominator for
+cross-page consistency (rejected — it makes absence of evidence and absence of
+observation the same thing; both denominators are now shown instead).
+
+## 2026-07-28 — Portfolio rankings use Wilson bounds, not point estimates
+**Decision:** Group strength ranks on the lower bound of a 95% Wilson score
+interval; weakness ranks on the upper bound. The point estimate stays visible but
+never decides sort order. Groups under 10 in-scope repositories are excluded from
+ranked lists entirely.
+**Why:** Ranking by rate is what let a 7-of-11 group (63.6%) outrank a 33-of-58
+group (56.9%) — the reader is shown a leader we know almost nothing about. The
+Wilson lower bound reverses that ordering because it penalises uncertainty, and
+it stays well behaved near 0 and 1 where the normal approximation breaks.
+**Alternatives considered:** A minimum-size cutoff alone (rejected — it hides
+small groups instead of ranking them honestly, and the cutoff becomes arbitrary);
+Bayesian shrinkage to the estate mean (rejected — needs a prior to defend, and
+Wilson needs nothing beyond the two counts already on screen).
+
+## 2026-07-28 — Whitespace is absolute headroom, not a low rate
+**Decision:** The opportunity ranking sorts by `readable − enabled`, with the
+rate shown beside it. Repositories the sweep could not fully read remain unknown
+and do not become opportunity.
+**Why:** Rate alone surfaces tiny laggards. Headroom is inherently
+denominator-aware — a 12-repository group cannot hold 54 unconverted readable
+repositories — so it points at where a rollout would actually move the
+enterprise figure.
+**Caveat recorded on the page:** headroom says nothing about whether a group
+*should* adopt. Regulated groups may have deliberate reasons, and the measure
+does not know that.
+
+## 2026-07-28 — Concentration narrative is computed, never scripted
+**Decision:** The concentration notice picks its headline and its risk sentence
+from the measured normalised HHI (thresholds 0.15 and 0.35), and reports the
+numbers-equivalent as "effectively N of M groups".
+**Why:** Caught in browser review. The first version asserted "a reorganisation
+in those groups would move the enterprise figure more than anything elsewhere"
+regardless of the index — and the measured index was 0.05, meaning enablement is
+broadly spread across 30 groups. The copy was claiming a risk the data
+contradicted, which is the same class of error as a rate without a denominator.
+**Alternatives considered:** Dropping the narrative and showing the index alone
+(rejected — an unexplained index is not an executive measure).
 
 ## 2026-07-28 — `executive-pulse-v1.1` supersedes `baseline-v1`
 **Decision:** The corrected baseline is parked as branch

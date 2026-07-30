@@ -33,6 +33,18 @@ const NAV = [
     ),
   },
   {
+    href: "/portfolio",
+    label: "Portfolio compare",
+    description: "Where opportunity and risk sit",
+    icon: (
+      <>
+        <rect x="2.5" y="9" width="3.5" height="6.5" rx="0.8" />
+        <rect x="7.5" y="5" width="3.5" height="10.5" rx="0.8" />
+        <rect x="12.5" y="2.5" width="3.5" height="13" rx="0.8" />
+      </>
+    ),
+  },
+  {
     href: "/repositories",
     label: "Repositories",
     description: "Every repository and its evidence",
@@ -127,6 +139,7 @@ function Sidebar({ meta }: { meta: Parameters<typeof AppShell>[0]["meta"] }) {
                   fill={
                     item.href === "/trends" || item.href === "/catalog" ? "none" : "currentColor"
                   }
+                  strokeLinejoin="round"
                   fillOpacity={active ? 0.18 : 0.12}
                 >
                   {item.icon}

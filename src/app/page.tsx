@@ -264,19 +264,19 @@ export default async function OverviewPage({
           <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
             <Card>
               <CardHeader
-                title="Where it stands, and where it moved"
-                description={`Enablement by top-level group, with the change over ${windowWeeks} ${plural(windowWeeks, "week")}.`}
+                title="Where it stands"
+                description={`The three largest business units by enablement, with the change over ${windowWeeks} ${plural(windowWeeks, "week")}.`}
                 actions={
                   <Link
-                    href="/repositories"
+                    href="/portfolio"
                     className="text-[12px] font-medium text-accent hover:text-accent-hover"
                   >
-                    Explore →
+                    Compare portfolio →
                   </Link>
                 }
               />
               <ul className="divide-y divide-line">
-                {orgs.map((org) => (
+                {orgs.slice(0, 3).map((org) => (
                   <li key={org.id} className="px-5 py-2.5">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 truncate text-[12.5px] font-medium text-ink">
@@ -302,6 +302,14 @@ export default async function OverviewPage({
                   </li>
                 ))}
               </ul>
+              <p className="border-t border-line px-5 py-2.5 text-[11.5px] text-faint">
+                {formatInteger(Math.max(0, orgs.length - 3))} more business units, plus whitespace
+                and concentration, on{" "}
+                <Link href="/portfolio" className="text-accent hover:text-accent-hover">
+                  Portfolio compare
+                </Link>
+                .
+              </p>
             </Card>
 
             <Card>
