@@ -13,6 +13,169 @@ Format:
 
 ---
 
+## 2026-07-28 — Adoption Story parked as `adoption-story-v1`
+**Decision:** Branch `stable/adoption-story-v1` and annotated tag
+`adoption-story-v1` created at the docs commit whose parent is
+`8b9ac20b093611bf638330f630c220cfa829b18f`. No existing ref moved.
+`concept/adoption-story` stays checked out in `../AI-Usage-story` and keeps
+serving 4330.
+**Why two commits:** a document cannot contain the SHA of the commit that
+introduces it, so the park refs sit one docs-only commit after the last source
+commit. That is not an accident of ordering — it is what makes
+`git diff 8b9ac20 adoption-story-v1 -- src/` an empty diff, and an empty diff is
+the difference between *claiming* the tag is the verified build and letting a
+reviewer check it. Same strategy `executive-pulse-v1.1` used against `5118fe8`.
+**Why re-verify rather than re-label:** the concept was already verified at
+`8b9ac20`, but a park point is a claim about a build, not about a past session.
+The full gate was re-run against a fresh production build — 80 tests, ESLint,
+`git diff --check`, all five routes, and a browser pass at both widths covering
+the fixed 744 denominator under an evidence facet, Reset, matrix table semantics
+and inner scroll, console and overflow. Evidence is in `CONCEPTS.md`.
+**Predecessors:** `stable/executive-pulse-v1.1` + tag at `8bd6f1c`,
+`stable/portfolio-compare-v1` + `concept/portfolio-compare` + tag at `2b1967a`,
+`baseline-v1` at `ea7ab47` — all confirmed unchanged before and after.
+**Alternatives considered:** tagging `8b9ac20` directly (rejected — the tag would
+then predate the document describing it, so the register would describe a build
+the tag does not name); moving `concept/adoption-story` to a stable name
+(rejected — the concept branch stays live in the worktree and its tip can move,
+which is exactly what a park point must not do).
+
+## 2026-07-28 — The matrix never describes its direction by position
+**Decision:** The transition-matrix copy explains direction by tint and per-cell
+assistive text. The previous sentence — "the diagonal is the 557 that did not
+move; everything above it moved deeper, everything below it moved back" — is
+removed, and two guards stop it coming back.
+**Why:** Found in independent review, and it was false on screen. The matrix is
+laid out in `ADOPTION_STAGES` display order (none, experimenting, active,
+embedded, **lapsed**) while direction comes from `STAGE_LEVEL`, where `lapsed`
+ranks *below* `none`. So `Experimenting → Lapsed` renders in the last column —
+to the **right** of the diagonal — and is correctly classified and tinted as a
+regression. The prose contradicted both the tint beside it and the ladder this
+concept documents itself. With the fixed seed the default period contains
+exactly such a transition, so the claim was wrong about live pixels, not merely
+in principle.
+**Why not reorder the columns to match the ladder:** putting `Lapsed` first would
+make the copy true but the table harder to read — `lapsed` is a terminal state
+most rows never reach, and leading with it buries the none → experimenting →
+active → embedded progression that the eye should follow. Display order and
+ladder order answer different questions; the fix belongs in the copy.
+**Guards:** a source guard rejects any "everything above/below" phrasing and
+asserts the per-cell `{direction}` assistive text survives; a data test asserts
+that display order is *not* ladder order and that at least one real regression
+renders right of the diagonal. The copy now also states plainly that Lapsed is
+listed last but ranks below No evidence.
+**Alternatives considered:** deleting the sentence entirely (rejected — readers
+need to know what the diagonal means); keeping the claim and excluding lapsed
+from the matrix (rejected — lapses are the most decision-relevant transitions
+on the page).
+
+## 2026-07-28 — An unreadable sweep makes a transition *unknown*, never a regression
+**Decision:** When a repository's scan at either end of the comparison period
+returned `failed`, `skipped` or `partial`, the transition is classified
+`unknown`, given no direction, and shown in its own matrix row and column. The
+last known stage is still carried forward so the repository does not vanish.
+**Why:** A sweep that could not read a repository cannot prove an artifact is
+absent. Folding those into "no evidence" would manufacture regressions out of
+collector failures — the exact inversion this product exists to prevent. In the
+default view this is not a rounding error: **100 of 744** transitions are
+unknown, against 60 that progressed. The unknown count being larger than the
+movement is the single most decision-relevant fact on the page, so it is a tile,
+a row, a column and a paragraph rather than a footnote.
+**`partial` is treated as unreadable** on purpose: a truncated tree walk cannot
+evaluate content-based signatures, so absence is unprovable. This matches
+`computeHeadline`, which already counts `latestScanOutcome !== "ok"` as unscanned.
+**Alternatives considered:** Carrying the stage forward and calling the
+transition "stalled" (rejected — it asserts something we did not observe, and it
+would have hidden 100 repositories inside the stalled count); dropping unreadable
+repositories from the matrix (rejected — that shrinks the denominator, which is
+the failure mode rule 2 exists to prevent).
+
+## 2026-07-28 — `unrecorded` readability is a third state, not a kind of unknown
+**Decision:** Per-repository readability is `readable`, `unreadable` or
+`unrecorded`. Only `unreadable` makes a transition unknown; `unrecorded` is
+counted and reported separately.
+**Why:** Per-repository scan detail is retained for 8 runs
+(`SCAN_TARGET_RETENTION_RUNS`). Beyond that we do not know *either way* — which
+is a weaker claim than "we could not read it", and collapsing the two would
+either overstate our blindness or overstate our knowledge. The default
+comparison period is therefore `STORY_DEFAULT_SPAN_SWEEPS = 7`, derived from the
+retention constant so it cannot drift: both endpoints sit inside the retained
+window, and the default view reports **0** unverified transitions.
+**Alternatives considered:** Defaulting the period to the full twelve-month
+window (rejected — every transition would be unverifiable at the start, so the
+honesty machinery would fire on 100% of rows and mean nothing); treating
+`unrecorded` as `readable` (rejected — it quietly upgrades an absence of records
+into a positive claim).
+
+## 2026-07-28 — `lapsed` sits *below* `none` on the movement ladder
+**Decision:** `lapsed −1 < none 0 < experimenting 1 < active 2 < embedded 3`.
+**Why:** A repository that removed every artifact it had is a worse outcome than
+one that never configured anything — abandonment rather than absence — so
+arriving at `lapsed` from any other state must read as a regression, including
+from `none` (a trial that was configured and deleted inside the period). Ranking
+`lapsed` above `none`, as the existing sort order does, would have called that
+progression.
+**Why it is sound:** the one ordering this would get wrong is `lapsed → none`,
+which cannot occur: "ever configured" never decreases as time runs forward. That
+is asserted by a test over every repository and every sweep, not assumed. The
+alternative — a special-case rule bolted onto a plain comparison — was rejected
+because a ladder with one exception is a ladder people misread.
+**Note:** `filters.ts` keeps its own `STAGE_ORDER` for *sorting the repository
+table*, where `lapsed` above `none` is the right reading order. The two rankings
+answer different questions and are deliberately not merged.
+
+## 2026-07-28 — A repository entering scope is an arrival, not progression
+**Decision:** Repositories created after the start sweep are counted in their own
+`arrived` bucket with no starting stage, and occupy their own matrix row.
+**Why:** The estate grows during any period. Folding new repositories into
+"progressed" would let headcount growth masquerade as maturation — and because
+new repositories often arrive already configured, it would flatter the number in
+exactly the direction a reader wants to believe. 25 of 744 in the default view.
+**Alternatives considered:** Treating an arrival as `none → <stage>` (rejected —
+it invents an observation of "no evidence" on a sweep that never looked at the
+repository, because it did not exist).
+
+## 2026-07-28 — The net-change line carries no good/bad colour
+**Decision:** The per-stage net-change deltas under the transition matrix render
+in neutral ink. Only the matrix cells are tinted, by direction along the ladder.
+**Why:** Caught in browser review. The first implementation coloured a falling
+count red for any stage above zero, so *Experimenting −3* rendered as bad news —
+when the matrix directly above showed 22 of those repositories had moved **up**
+to Active. A shrinking middle is what maturation looks like. Colour was asserting
+a judgement the data did not support.
+**Alternatives considered:** Inverting the rule for middle stages (rejected — the
+correct sign depends on where they went, which is the matrix's job, not a
+tint's); dropping the line (rejected — start-versus-end per stage is the answer
+to "is the middle thickening", and the caveat about it summing to zero is what
+makes it a movement figure rather than growth).
+
+## 2026-07-28 — Cohort durability removed from Trends rather than left beside the story
+**Decision:** The Cohort durability card and `computeCohorts` are deleted. Trends
+gains a link to `/story`; *Breadth across groups* goes full width.
+**Why:** It was the closest duplicate of the new page, and the transition matrix
+strictly dominates it: same question — is adoption deepening or decaying — but
+answered with named endpoints, an explicit direction, and unknowns accounted for.
+It also drops a defect the cohort card had to caveat, where every repository
+already configured before the first sweep piled into the earliest bucket with a
+start date nobody ever observed. Keeping both would have been the widget wall the
+simplicity steering warned against.
+**Alternatives considered:** Keeping the card and adding the story page beside it
+(rejected — two answers to one question, and the weaker one is above the fold);
+keeping `computeCohorts` unused in the data layer (rejected — dead code that
+looks maintained). It had no test coverage, so nothing verified was lost.
+
+## 2026-07-28 — The story is a table, not a Sankey
+**Decision:** Stage transitions render as a `<table>` with `scope` on every row
+and column header, direction as per-cell assistive text, and totals in a footer.
+**Why:** A flow diagram of the same data needs a parallel accessible description
+that nobody maintains, cannot be keyboard-traversed cell by cell, and reads worse
+at 390px than a table that scrolls inside its own container. The table announces
+"Experimenting, Active, 22 progressed" for free. Restrained tints mark direction
+visually, and because the direction word is also in the cell, nothing depends on
+colour.
+**Measured:** page-level horizontal overflow 0px at 1800px and 390px; the matrix
+scrolls locally (scrollWidth 760 against a 340px container).
+
 ## 2026-07-28 — `executive-pulse-v1.1` supersedes `baseline-v1`
 **Decision:** The corrected baseline is parked as branch
 `stable/executive-pulse-v1.1` and annotated tag `executive-pulse-v1.1`, served

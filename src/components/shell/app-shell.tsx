@@ -33,6 +33,19 @@ const NAV = [
     ),
   },
   {
+    href: "/story",
+    label: "Adoption story",
+    description: "What moved between stages",
+    icon: (
+      <>
+        <rect x="2.5" y="10.5" width="4" height="5" rx="1" />
+        <rect x="7" y="6.5" width="4" height="9" rx="1" />
+        <path d="M13 9.5 15.5 4.5" fill="none" strokeLinecap="round" />
+        <path d="M13.2 4.5h2.3v2.3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  {
     href: "/repositories",
     label: "Repositories",
     description: "Every repository and its evidence",

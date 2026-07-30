@@ -40,12 +40,13 @@ npm run verify     # typecheck + tests + production build
 | `npm run lint` | ESLint (next/core-web-vitals + next/typescript) |
 | `npm run verify` | All of the above, in order |
 
-## The four pages
+## The five pages
 
 | Page | Answers |
 |---|---|
 | **Overview** (`/`) | How far along are we, is it still moving, can I trust the number, where is it concentrated, what are teams using |
-| **Adoption trends** (`/trends`) | How the rate, tool mix and artifact churn moved over twelve months; cohort durability; scan coverage over time |
+| **Adoption trends** (`/trends`) | How the rate, tool mix and artifact churn moved over twelve months; breadth across groups; scan coverage over time |
+| **Adoption story** (`/story`) | Which repositories progressed, stalled, regressed or newly arrived between two sweeps — and which ones a failed sweep left unknown |
 | **Repositories** (`/repositories`) | Every repository in scope, with drill-down to file path, commit, scan run and the caveat attached to each signature |
 | **Catalogue & method** (`/catalog`) | Every detection signature with its GitLab API provenance, and an explicit account of what this method cannot see |
 
@@ -53,7 +54,7 @@ npm run verify     # typecheck + tests + production build
 
 ```
 src/
-├── app/                     four pages + loading / error / not-found
+├── app/                     five pages + loading / error / not-found
 ├── components/
 │   ├── charts/              Recharts wrappers, each paired with an SR data table
 │   ├── data/                bar lists, stacked bars, standing notices
@@ -67,8 +68,9 @@ src/
     ├── generate/            deterministic synthetic estate, evidence, scans
     ├── derive.ts            observation log → artifact state → repository summary
     ├── filters.ts           URL ⇄ filter state, and the scope/evidence split
-    ├── metrics.ts           headline, weekly series, breakdowns, cohorts
-    └── dataset.test.ts      38 tests over the data layer and filter semantics
+    ├── metrics.ts           headline, weekly series, breakdowns
+    ├── story.ts             per-sweep stage reconstruction, transitions
+    └── *.test.ts            80 tests over the data layer, filters and story
 ```
 
 **Data flow.** A seeded generator builds the estate once per process. Pages are

@@ -611,62 +611,15 @@ export function computeSignatureUsage(view: FilteredView): Map<string, Signature
   return usage;
 }
 
-// ---------------------------------------------------------------------------
-// Cohorts
-// ---------------------------------------------------------------------------
-
-export interface Cohort {
-  /** Quarter label, e.g. "2026 Q1". */
-  key: string;
-  /** Repositories whose first artifact was observed in that quarter. */
-  size: number;
-  byStage: Record<AdoptionStage, number>;
-  /** Share of the cohort that has since removed every artifact. */
-  lapseRate: number;
-  /** Share of the cohort now classed as embedded. */
-  embeddedRate: number;
-}
-
-/**
- * Groups repositories by the quarter they first showed evidence, then reports
- * where each cohort stands today.
- *
- * This is the closest thing we have to a durability measure: if the repositories
- * that started nine months ago look the same as the ones that started last
- * month, nothing is deepening — teams are just adding a file and moving on.
+/*
+ * Cohort durability used to live here — repositories bucketed by the quarter
+ * their first artifact appeared, showing where each bucket stands today. It was
+ * removed when the Adoption story page landed, because a transition matrix
+ * answers the same question strictly better: it says who moved, in which
+ * direction, and over which two sweeps, and it does not inherit the defect the
+ * cohort card had to caveat, where every repository configured before the first
+ * sweep piled into the earliest bucket with a start date we never observed.
  */
-export function computeCohorts(view: FilteredView): Cohort[] {
-  const buckets = new Map<string, { size: number; byStage: Record<AdoptionStage, number> }>();
-
-  for (const repo of view.repositories) {
-    const summary = view.summaryByRepositoryId.get(repo.id);
-    if (!summary?.firstEnabledAt) continue;
-    const key = quarterOf(summary.firstEnabledAt);
-    let bucket = buckets.get(key);
-    if (!bucket) {
-      bucket = { size: 0, byStage: emptyRecord(ADOPTION_STAGES) };
-      buckets.set(key, bucket);
-    }
-    bucket.size += 1;
-    bucket.byStage[summary.stage] += 1;
-  }
-
-  return [...buckets.entries()]
-    .map(([key, bucket]) => ({
-      key,
-      size: bucket.size,
-      byStage: bucket.byStage,
-      lapseRate: bucket.size === 0 ? 0 : bucket.byStage.lapsed / bucket.size,
-      embeddedRate: bucket.size === 0 ? 0 : bucket.byStage.embedded / bucket.size,
-    }))
-    .sort((a, b) => a.key.localeCompare(b.key));
-}
-
-function quarterOf(iso: string): string {
-  const year = iso.slice(0, 4);
-  const month = Number(iso.slice(5, 7));
-  return `${year} Q${Math.floor((month - 1) / 3) + 1}`;
-}
 
 // ---------------------------------------------------------------------------
 

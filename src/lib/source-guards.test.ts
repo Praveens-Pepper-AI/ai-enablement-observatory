@@ -22,6 +22,7 @@ const read = (relative: string): string => readFileSync(join(root, relative), "u
 const PAGES = [
   "src/app/repositories/page.tsx",
   "src/app/trends/page.tsx",
+  "src/app/story/page.tsx",
   "src/app/catalog/page.tsx",
 ];
 
@@ -105,5 +106,26 @@ describe("measurement language guards", () => {
     const shell = read("src/components/shell/app-shell.tsx");
     expect(shell).toContain("Synthetic data");
     expect(shell).toContain("No GitLab instance is connected");
+  });
+});
+
+describe("transition-matrix copy guards", () => {
+  /**
+   * The matrix is laid out in ADOPTION_STAGES order while direction comes from
+   * STAGE_LEVEL, where `lapsed` ranks below `none`. Any "everything above the
+   * diagonal moved deeper" claim is therefore false for every transition into
+   * or out of `lapsed` — the defect this guard exists to stop coming back.
+   */
+  it("never describes the matrix's direction by position", () => {
+    const page = read("src/app/story/page.tsx");
+    expect(page, "matrix copy must not claim a spatial direction").not.toMatch(
+      /everything\s+(above|below|to the left|to the right)/i,
+    );
+    expect(page).not.toMatch(/(above|below)\s+it\s+moved/i);
+  });
+
+  it("keeps per-cell direction as assistive text, so the tint is never the only signal", () => {
+    const page = read("src/app/story/page.tsx");
+    expect(page).toMatch(/sr-only[^>]*>\s*\{direction\}/);
   });
 });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import {
   AdoptionTrendChart,
@@ -6,13 +7,12 @@ import {
   CoverageChart,
   FamilyTrendChart,
 } from "@/components/charts/charts";
-import { BarList, StackedBar, type BarListItem } from "@/components/data/bar-list";
+import { BarList, type BarListItem } from "@/components/data/bar-list";
 import { MeasurementScopeLine, Notice } from "@/components/data/notices";
 import { ClearFiltersButton } from "@/components/filters/quick-actions";
 import {
   Card,
   CardHeader,
-  Caveat,
   Chip,
   EmptyState,
   PageHeading,
@@ -24,20 +24,16 @@ import { formatDate } from "@/lib/dates";
 import { loadPageView, type PageSearchParams } from "@/lib/page-data";
 import {
   computeAdoptionSeries,
-  computeCohorts,
   computeGroupBreakdown,
   computeHeadline,
   computeScanHealth,
 } from "@/lib/metrics";
 import {
-  ADOPTION_STAGES,
-  ADOPTION_STAGE_LABEL,
   SCAN_FAILURE_REASON_LABEL,
   TOOL_FAMILIES,
   TOOL_FAMILY_LABEL,
 } from "@/lib/types";
 import {
-  STAGE_COLOR,
   formatDelta,
   formatDuration,
   formatInteger,
@@ -52,7 +48,6 @@ export default async function TrendsPage({ searchParams }: { searchParams: PageS
   const series = computeAdoptionSeries(dataset, view);
   const headline = computeHeadline(dataset, view);
   const scan = computeScanHealth(dataset);
-  const cohorts = computeCohorts(view);
   // Ranking by rate alone lets a group with 7 of 11 repositories outrank one with
   // 33 of 58. For a breadth question that is noise, so small groups are excluded
   // and the threshold is stated on the card.
@@ -212,74 +207,34 @@ export default async function TrendsPage({ searchParams }: { searchParams: PageS
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Cohort durability"
-            description="Repositories grouped by the quarter their first artifact was observed, showing where each cohort stands today."
+      <Card>
+        <CardHeader
+          title="Breadth across groups"
+          description={`Enablement rate by second-level GitLab group — the number that shows whether adoption is broad or concentrated in a few teams. Groups with fewer than ${MIN_GROUP_SIZE} repositories in scope are omitted, because a small denominator makes any rate look decisive.`}
+          actions={
+            <Link
+              href="/story"
+              className="text-[12px] font-medium text-accent hover:text-accent-hover"
+            >
+              Stage movement →
+            </Link>
+          }
+        />
+        <div className="max-h-[420px] overflow-y-auto">
+          <BarList
+            mode="rate"
+            items={groups.slice(0, 18).map<BarListItem>((group) => ({
+              key: group.id,
+              label: group.label,
+              sublabel: group.parentLabel ?? undefined,
+              value: group.enabled,
+              total: group.total,
+              color: "var(--accent)",
+            }))}
+            emptyMessage="No groups in scope."
           />
-          {cohorts.length === 0 ? (
-            <EmptyState
-              title="No cohorts yet"
-              description="No repository in scope has ever shown an artifact, so there is nothing to follow through time."
-            />
-          ) : (
-            <div className="divide-y divide-line">
-              {cohorts.map((cohort) => (
-                <div key={cohort.key} className="px-5 py-3">
-                  <div className="mb-2 flex items-baseline justify-between gap-3">
-                    <span className="text-[12.5px] font-medium text-ink">{cohort.key}</span>
-                    <span className="numeric text-[12px] text-muted">
-                      {formatInteger(cohort.size)}{" "}
-                      {plural(cohort.size, "repository", "repositories")}
-                      {cohort.lapseRate > 0 ? (
-                        <span className="ml-2 text-critical">
-                          {formatPercent(cohort.lapseRate, 0)} lapsed
-                        </span>
-                      ) : null}
-                    </span>
-                  </div>
-                  <StackedBar
-                    total={cohort.size}
-                    segments={ADOPTION_STAGES.filter((stage) => stage !== "none").map((stage) => ({
-                      key: stage,
-                      label: ADOPTION_STAGE_LABEL[stage],
-                      value: cohort.byStage[stage],
-                      color: STAGE_COLOR[stage],
-                    }))}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-          <Caveat className="border-t border-line px-5 py-3">
-            Cohorts are assigned by first observation, so repositories already configured before
-            the first sweep all land in the earliest bucket. Their true start date is earlier than
-            shown.
-          </Caveat>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Breadth across groups"
-            description={`Enablement rate by second-level GitLab group — the number that shows whether adoption is broad or concentrated in a few teams. Groups with fewer than ${MIN_GROUP_SIZE} repositories in scope are omitted, because a small denominator makes any rate look decisive.`}
-          />
-          <div className="max-h-[420px] overflow-y-auto">
-            <BarList
-              mode="rate"
-              items={groups.slice(0, 18).map<BarListItem>((group) => ({
-                key: group.id,
-                label: group.label,
-                sublabel: group.parentLabel ?? undefined,
-                value: group.enabled,
-                total: group.total,
-                color: "var(--accent)",
-              }))}
-              emptyMessage="No groups in scope."
-            />
-          </div>
-        </Card>
-      </div>
+        </div>
+      </Card>
 
       <Card>
         <CardHeader

@@ -4,9 +4,9 @@
   "private": true,
   "description": "Executive dashboard for repository-visible AI enablement across a GitLab enterprise (synthetic data).",
   "scripts": {
-    "dev": "next dev -p 4310",
+    "dev": "next dev -p 4330",
     "build": "next build",
-    "start": "next start -p 4310",
+    "start": "next start -p 4330",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

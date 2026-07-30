@@ -70,7 +70,8 @@ export function foldObservations(observations: ArtifactObservation[]): ArtifactS
   return [...byKey.values()];
 }
 
-const CONFIDENCE_RANK: Record<Confidence, number> = { high: 3, medium: 2, low: 1 };
+/** Exported so any point-in-time reconstruction ranks confidence the same way. */
+export const CONFIDENCE_RANK: Record<Confidence, number> = { high: 3, medium: 2, low: 1 };
 
 /** Categories that indicate a tool has been wired into a workflow, not just tried. */
 const DEEP_CATEGORIES: ReadonlySet<EvidenceCategory> = new Set([
